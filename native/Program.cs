@@ -51,6 +51,9 @@ static class Program {
     static async Task Main(string[] args) {
         Console.InputEncoding = new UTF8Encoding(false);
         Console.OutputEncoding = new UTF8Encoding(false);
+        if(args.Contains("-VolumeOnly")){SystemVolume.Run();return;}
+        if(args.Contains("-VoiceDevices")){VoiceDevices.Print();return;}
+        if(args.Contains("-VoiceOnly")){int i=Array.IndexOf(args,"-VoiceDirectory");if(i>=0&&i+1<args.Length){int a=Array.IndexOf(args,"-VoiceAssets");int m=Array.IndexOf(args,"-VoiceMicrophone");await VoiceHost.Run(args[i+1],a>=0&&a+1<args.Length?args[a+1]:"",m>=0&&m+1<args.Length?args[m+1]:"default");}return;}
         bool controlOnly = args.Contains("-ControlOnly");
         Task input = Task.Factory.StartNew(()=>ReadInput(controlOnly),CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default).Unwrap();
         Task heartbeat = Heartbeat();
@@ -97,11 +100,20 @@ static class Program {
                     var candidates=list.all.Append(list.current).Where(e=>e is not null && e.id==command.sessionSource).Select(e=>e!).DistinctBy(e=>e.token).ToArray();
                     target=candidates.FirstOrDefault()?.session;
                     if(candidates.Length>1){
+                        var hashes=new Dictionary<string,string?>();
                         var options=await Task.WhenAll(candidates.Select(async entry=>{
-                            SessionProbe? probe=null;try{probe=await Deadline(()=>ReadProbe(entry.session,false),500);}catch(Exception error) when(error is not OperationCanceledException){Report("resolve-command",error);}
+                            SessionProbe? probe=null;try{probe=await Deadline(()=>ReadProbe(entry.session,command.action=="seek"),500);}catch(Exception error) when(error is not OperationCanceledException){Report("resolve-command",error);}
+                            lock(hashes)hashes[entry.token]=probe?.trackHash;
                             return new SessionCandidate(entry.token,entry.id,probe?.playing,probe?.updated??0,0,entry.token==list.current?.token);
                         }));
-                        var chosen=SessionPolicy.Choose(options,command.sessionSource);
+                        var eligible=options.AsEnumerable();
+                        if(command.action=="seek" && !string.IsNullOrEmpty(command.sessionTrackKey)){
+                            string expected=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(command.sessionTrackKey.Split('\u001e')[0])))[..12];
+                            var matching=options.Where(e=>hashes.GetValueOrDefault(e.Token)==expected).ToArray();
+                            if(matching.Length>0)eligible=matching;
+                            else if(hashes.Values.All(h=>h is not null))throw new InvalidOperationException("Track changed before seek");
+                        }
+                        var chosen=SessionPolicy.Choose(eligible,command.sessionSource);
                         target=candidates.FirstOrDefault(e=>e.token==chosen?.Token)?.session;
                     }
                 }
@@ -110,7 +122,9 @@ static class Program {
                     "next" => await target.TrySkipNextAsync(),
                     "previous" => await target.TrySkipPreviousAsync(),
                     "toggle" => await target.TryTogglePlayPauseAsync(),
-                    "seek" when command.seconds is double seconds && double.IsFinite(seconds) && seconds>=0 && seconds<=604800 => await target.TryChangePlaybackPositionAsync((long)(seconds*10_000_000)),
+                    "pause" => await target.TryPauseAsync(),
+                    "play" => await target.TryPlayAsync(),
+                    "seek" when command.seconds is double seconds && double.IsFinite(seconds) && seconds>=0 && seconds<=604800 => await Seek(target,seconds),
                     _ => false
                 },4000);
                 Send(new {type="reply",id=command.id,ok});
@@ -120,6 +134,10 @@ static class Program {
             } catch(OperationCanceledException) {return;}
             catch(Exception error) {Report("command",error);Send(new {type="reply",id=command.id,ok=false});}
         }
+    }
+    static async Task<bool> Seek(Session target,double seconds) {
+        var t=target.GetTimelineProperties();
+        return await target.TryChangePlaybackPositionAsync(TimelinePolicy.SeekTicks(seconds,t.StartTime.TotalSeconds,t.EndTime.TotalSeconds,t.MinSeekTime.TotalSeconds,t.MaxSeekTime.TotalSeconds));
     }
     static void MetadataChanged(Session sender, MediaPropertiesChangedEventArgs args) {
         try{
@@ -167,7 +185,7 @@ static class Program {
     }
     static TimelineSnapshot ReadTimeline(Session session) {
         var t=session.GetTimelineProperties();
-        return new TimelineSnapshot(Math.Max(0,(t.EndTime-t.StartTime).TotalSeconds),Math.Max(0,t.Position.TotalSeconds),t.LastUpdatedTime);
+        return new TimelineSnapshot(TimelinePolicy.Duration(t.StartTime.TotalSeconds,t.EndTime.TotalSeconds),TimelinePolicy.Position(t.StartTime.TotalSeconds,t.Position.TotalSeconds,t.EndTime.TotalSeconds),t.LastUpdatedTime);
     }
     static async Task MediaLoop(Manager manager) {
         using var selection=new IndependentPoll<SessionList>();
@@ -214,8 +232,7 @@ static class Program {
             if(json!=lastCatalog){Send(new {type="sessions",items});lastCatalog=json;}
         }
         void Fields(object extra) {
-            // Use the current identity at publication, not the identity captured by a
-            // slow playback/timeline read before a track change.
+            // Playback/timeline reads are generation-checked before publication.
             var packet=new Dictionary<string,object?> { ["type"]="media",["available"]=true,["active"]=true,["trackKey"]=key,["source"]=source,["title"]=title,["artist"]=artist };
             foreach(var field in JsonSerializer.SerializeToElement(extra).EnumerateObject())packet[field.Name]=field.Value.Clone();
             Send(packet);
@@ -251,7 +268,7 @@ static class Program {
                             changed|=!observations.TryGetValue(token,out var old)||old!=result;observations[token]=result;
                         }
                         bool inspectTrack=candidate.id.Contains("spotify",StringComparison.OrdinalIgnoreCase)||entries.Count(e=>e.id==candidate.id)>1;
-                        probe.Start(()=>ReadProbe(candidate.session,inspectTrack),0,350);
+                        probe.Start(()=>ReadProbe(candidate.session,inspectTrack),0,now<fastUntil?250:1000);
                     }
                     if(changed)Choose(preferred);
                 }
@@ -278,7 +295,7 @@ static class Program {
                             currentProperties=properties.media;failures=0;
                             string nextKey=properties.key;
                             bool changed=nextKey!=key;
-                            if(changed){MediaCancellation.Cancel(artCancel);artwork=null;key=nextKey;coverReady=false;nextArt=0;artRefreshUntil=now+4000;}
+                            if(changed){generation++;playback.RequestNow();timeline.RequestNow();metadata.RequestNow();MediaCancellation.Cancel(artCancel);artwork=null;key=nextKey;coverReady=false;nextArt=0;artRefreshUntil=now+4000;}
                             title=properties.title;artist=properties.artist;
                             var fields=new Dictionary<string,object?>{["metadataError"]="",["artworkStatus"]=coverReady?"ready":artwork is {IsCompletedSuccessfully:true} && !artwork.Result?"missing":"loading"};
                             if(changed){fields["position"]=0;fields["duration"]=0;}
@@ -288,7 +305,7 @@ static class Program {
                     }
                     // None of these starts wait for another lane or for their own results.
                     string readSource=source,readToken=sessionToken;
-                    metadata.Start(()=>ReadTrack(selected,readSource,readToken),generation,now<fastUntil?80:180);
+                    metadata.Start(()=>ReadTrack(selected,readSource,readToken),generation,now<fastUntil?80:500);
                     if(playback.Take(generation,out var info,out var playbackError)) {
                         if(playbackError is not null)Report("playback",playbackError);
                         else {
@@ -297,17 +314,16 @@ static class Program {
                             Fields(new {playing,info.canToggle,info.canNext,info.canPrevious,info.canSeek});
                         }
                     }
-                    playback.Start(()=>Task.FromResult(ReadPlayback(selected)),generation,250);
+                    playback.Start(()=>Task.FromResult(ReadPlayback(selected)),generation,now<fastUntil?250:500);
                     if(timeline.Take(generation,out var position,out var timelineError)) {
                         if(timelineError is not null)Report("timeline",timelineError);
                         else {
                             double duration=position.duration;
-                            double seconds=position.position;
-                            if(playing)seconds+=Math.Clamp((DateTimeOffset.UtcNow-position.updated).TotalSeconds,0,3)*playbackRate;
-                            Fields(new {duration,position=duration>0?Math.Min(seconds,duration):seconds});
+                            double seconds=TimelinePolicy.Advance(position.position,duration,playing,playbackRate,(DateTimeOffset.UtcNow-position.updated).TotalSeconds);
+                            Fields(new {duration,position=seconds});
                         }
                     }
-                    timeline.Start(()=>Task.FromResult(ReadTimeline(selected)),generation,350);
+                    timeline.Start(()=>Task.FromResult(ReadTimeline(selected)),generation,now<fastUntil?350:750);
                     if(artwork is {IsCompletedSuccessfully:true} && artwork.Result)coverReady=true;
                     if(currentProperties is not null && (artwork is null || artwork.IsCompleted || artCancel?.IsCancellationRequested==true) && now>=nextArt && (!coverReady || artRevision!=newEvent || now<artRefreshUntil)) {
                         MediaCancellation.Cancel(artCancel);artCancel=new CancellationTokenSource();var cancel=artCancel;var artProperties=currentProperties;string artKey=key;
@@ -331,7 +347,7 @@ static class Program {
                         metadataEventAgeMs=SessionEvents.TryGetValue(e.identity,out long at)?now-at:(long?)null,trackHash=observations.TryGetValue(e.token,out var track)?track.trackHash:null}).ToArray()});
                     lastMetrics=now;
                 }
-                await Wake.WaitAsync(40,Shutdown.Token);
+                await Wake.WaitAsync(session is null?500:now<fastUntil?40:100,Shutdown.Token);
             }
         } finally {MediaCancellation.Cancel(artCancel);foreach(var probe in probes.Values)probe.Dispose();}
     }

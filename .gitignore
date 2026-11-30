@@ -17,3 +17,16 @@ release-online/
 telegram-bot/data/
 **/__pycache__/
 *.part
+
+# Local development caches
+.tmp/
+.dotnet-home/
+.nuget/
+
+# Downloaded and checksum-verified by the installer build.
+electron/voice-assets/
+tests/voice-native/bin/
+tests/voice-native/obj/
+
+tests/voice-decoder/bin/
+tests/voice-decoder/obj/

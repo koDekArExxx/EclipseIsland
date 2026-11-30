@@ -1,5 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('island', {
+  voiceDevices:refresh=>ipcRenderer.invoke('voice:devices',refresh===true),
+  retryVoice:()=>ipcRenderer.invoke('voice:retry'),
+  retryLyrics:()=>ipcRenderer.invoke('lyrics:retry'),
+  volume:delta=>ipcRenderer.invoke('system:volume',delta),
+  compactWidth:value=>ipcRenderer.send('island:compact-width',value),
   launcherProcesses:()=>ipcRenderer.invoke('launcher:processes'),
   inputReady:epoch=>ipcRenderer.send('island:input-ready',epoch),
   focusInput:value=>ipcRenderer.send('island:focus-input',value),

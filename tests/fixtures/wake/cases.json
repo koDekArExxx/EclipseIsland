@@ -1,0 +1,814 @@
+[
+  {
+    "name": "wake-0-1",
+    "file": "wake-0-1.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "wake-0-0.04",
+    "file": "wake-0-0.04.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "wake-0-0.008",
+    "file": "wake-0-0.008.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "wake-0-0.002",
+    "file": "wake-0-0.002.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "wake-1-1",
+    "file": "wake-1-1.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "wake-1-0.04",
+    "file": "wake-1-0.04.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "wake-1-0.008",
+    "file": "wake-1-0.008.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "wake-1-0.002",
+    "file": "wake-1-0.002.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "wake-2-1",
+    "file": "wake-2-1.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "wake-2-0.04",
+    "file": "wake-2-0.04.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "wake-2-0.008",
+    "file": "wake-2-0.008.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "wake-2-0.002",
+    "file": "wake-2-0.002.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "wake-3-1",
+    "file": "wake-3-1.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "wake-3-0.04",
+    "file": "wake-3-0.04.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "wake-3-0.008",
+    "file": "wake-3-0.008.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "wake-3-0.002",
+    "file": "wake-3-0.002.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "wake-4-1",
+    "file": "wake-4-1.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "wake-4-0.04",
+    "file": "wake-4-0.04.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "wake-4-0.008",
+    "file": "wake-4-0.008.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "wake-4-0.002",
+    "file": "wake-4-0.002.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "wake-5-1",
+    "file": "wake-5-1.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "wake-5-0.04",
+    "file": "wake-5-0.04.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "wake-5-0.008",
+    "file": "wake-5-0.008.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "wake-5-0.002",
+    "file": "wake-5-0.002.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "wake-6-1",
+    "file": "wake-6-1.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "wake-6-0.04",
+    "file": "wake-6-0.04.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "wake-6-0.008",
+    "file": "wake-6-0.008.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "wake-6-0.002",
+    "file": "wake-6-0.002.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "wake-7-1",
+    "file": "wake-7-1.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "wake-7-0.04",
+    "file": "wake-7-0.04.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "wake-7-0.008",
+    "file": "wake-7-0.008.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "wake-7-0.002",
+    "file": "wake-7-0.002.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "wake-8-1",
+    "file": "wake-8-1.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "wake-8-0.04",
+    "file": "wake-8-0.04.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "wake-8-0.008",
+    "file": "wake-8-0.008.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "wake-8-0.002",
+    "file": "wake-8-0.002.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "negative-0-1",
+    "file": "negative-0-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-0-0.008",
+    "file": "negative-0-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-1-1",
+    "file": "negative-1-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-1-0.008",
+    "file": "negative-1-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-2-1",
+    "file": "negative-2-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-2-0.008",
+    "file": "negative-2-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-3-1",
+    "file": "negative-3-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-3-0.008",
+    "file": "negative-3-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-4-1",
+    "file": "negative-4-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-4-0.008",
+    "file": "negative-4-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-5-1",
+    "file": "negative-5-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-5-0.008",
+    "file": "negative-5-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-6-1",
+    "file": "negative-6-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-6-0.008",
+    "file": "negative-6-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-7-1",
+    "file": "negative-7-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-7-0.008",
+    "file": "negative-7-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-8-1",
+    "file": "negative-8-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-8-0.008",
+    "file": "negative-8-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-9-1",
+    "file": "negative-9-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-9-0.008",
+    "file": "negative-9-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-10-1",
+    "file": "negative-10-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-10-0.008",
+    "file": "negative-10-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-11-1",
+    "file": "negative-11-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-11-0.008",
+    "file": "negative-11-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-12-1",
+    "file": "negative-12-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "negative-12-0.008",
+    "file": "negative-12-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "пауза / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-00.pcm"
+  },
+  {
+    "name": "пауза / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-01.pcm"
+  },
+  {
+    "name": "следующий / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-02.pcm"
+  },
+  {
+    "name": "следующий / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-03.pcm"
+  },
+  {
+    "name": "предыдущий / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-04.pcm"
+  },
+  {
+    "name": "предыдущий / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-05.pcm"
+  },
+  {
+    "name": "громче / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-06.pcm"
+  },
+  {
+    "name": "громче / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-07.pcm"
+  },
+  {
+    "name": "тише / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-08.pcm"
+  },
+  {
+    "name": "тише / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-09.pcm"
+  },
+  {
+    "name": "откати / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-10.pcm"
+  },
+  {
+    "name": "откати / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-11.pcm"
+  },
+  {
+    "name": "начни запись / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-12.pcm"
+  },
+  {
+    "name": "начни запись / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-13.pcm"
+  },
+  {
+    "name": "закончи запись / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-14.pcm"
+  },
+  {
+    "name": "закончи запись / neural / gain 0.04",
+    "expected": "",
+    "file": "../voice/command-15.pcm"
+  },
+  {
+    "name": "привет как дела / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-16.pcm"
+  },
+  {
+    "name": "сегодня хорошая погода / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-17.pcm"
+  },
+  {
+    "name": "я люблю эту музыку / neural / gain 1",
+    "expected": "",
+    "file": "../voice/command-18.pcm"
+  },
+  {
+    "name": "пауза / very quiet / gain 0.008",
+    "file": "../voice/quiet-00.pcm",
+    "expected": ""
+  },
+  {
+    "name": "пауза / very quiet / gain 0.002",
+    "file": "../voice/quiet-01.pcm",
+    "expected": ""
+  },
+  {
+    "name": "следующий / very quiet / gain 0.008",
+    "file": "../voice/quiet-02.pcm",
+    "expected": ""
+  },
+  {
+    "name": "следующий / very quiet / gain 0.002",
+    "file": "../voice/quiet-03.pcm",
+    "expected": ""
+  },
+  {
+    "name": "предыдущий / very quiet / gain 0.008",
+    "file": "../voice/quiet-04.pcm",
+    "expected": ""
+  },
+  {
+    "name": "предыдущий / very quiet / gain 0.002",
+    "file": "../voice/quiet-05.pcm",
+    "expected": ""
+  },
+  {
+    "name": "громче / very quiet / gain 0.008",
+    "file": "../voice/quiet-06.pcm",
+    "expected": ""
+  },
+  {
+    "name": "громче / very quiet / gain 0.002",
+    "file": "../voice/quiet-07.pcm",
+    "expected": ""
+  },
+  {
+    "name": "тише / very quiet / gain 0.008",
+    "file": "../voice/quiet-08.pcm",
+    "expected": ""
+  },
+  {
+    "name": "тише / very quiet / gain 0.002",
+    "file": "../voice/quiet-09.pcm",
+    "expected": ""
+  },
+  {
+    "name": "откати / very quiet / gain 0.008",
+    "file": "../voice/quiet-10.pcm",
+    "expected": ""
+  },
+  {
+    "name": "откати / very quiet / gain 0.002",
+    "file": "../voice/quiet-11.pcm",
+    "expected": ""
+  },
+  {
+    "name": "начни запись / very quiet / gain 0.008",
+    "file": "../voice/quiet-12.pcm",
+    "expected": ""
+  },
+  {
+    "name": "начни запись / very quiet / gain 0.002",
+    "file": "../voice/quiet-13.pcm",
+    "expected": ""
+  },
+  {
+    "name": "закончи запись / very quiet / gain 0.008",
+    "file": "../voice/quiet-14.pcm",
+    "expected": ""
+  },
+  {
+    "name": "закончи запись / very quiet / gain 0.002",
+    "file": "../voice/quiet-15.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:silence",
+    "file": "../voice/noise-silence.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:white",
+    "file": "../voice/noise-white.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:hum",
+    "file": "../voice/noise-hum.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:clicks",
+    "file": "../voice/noise-clicks.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:faint-burst",
+    "file": "../voice/noise-faint-burst.pcm",
+    "expected": ""
+  },
+  {
+    "name": "продолжить / gain 1",
+    "expected": "",
+    "file": "../voice/pause-play-0-1.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.04",
+    "expected": "",
+    "file": "../voice/pause-play-0-0.04.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.008",
+    "expected": "",
+    "file": "../voice/pause-play-0-0.008.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.002",
+    "expected": "",
+    "file": "../voice/pause-play-0-0.002.pcm"
+  },
+  {
+    "name": "папа / gain 1",
+    "expected": "",
+    "file": "../voice/pause-play-1-1.pcm"
+  },
+  {
+    "name": "папа / gain 0.008",
+    "expected": "",
+    "file": "../voice/pause-play-1-0.008.pcm"
+  },
+  {
+    "name": "папа / gain 0.002",
+    "expected": "",
+    "file": "../voice/pause-play-1-0.002.pcm"
+  },
+  {
+    "name": "папу / gain 1",
+    "expected": "",
+    "file": "../voice/pause-play-2-1.pcm"
+  },
+  {
+    "name": "папу / gain 0.008",
+    "expected": "",
+    "file": "../voice/pause-play-2-0.008.pcm"
+  },
+  {
+    "name": "папу / gain 0.002",
+    "expected": "",
+    "file": "../voice/pause-play-2-0.002.pcm"
+  },
+  {
+    "name": "пара / gain 1",
+    "expected": "",
+    "file": "../voice/pause-play-3-1.pcm"
+  },
+  {
+    "name": "пара / gain 0.008",
+    "expected": "",
+    "file": "../voice/pause-play-3-0.008.pcm"
+  },
+  {
+    "name": "пара / gain 0.002",
+    "expected": "",
+    "file": "../voice/pause-play-3-0.002.pcm"
+  },
+  {
+    "name": "остров папа / gain 1",
+    "expected": "",
+    "file": "../voice/pause-play-4-1.pcm"
+  },
+  {
+    "name": "остров папа / gain 0.008",
+    "expected": "",
+    "file": "../voice/pause-play-4-0.008.pcm"
+  },
+  {
+    "name": "остров папа / gain 0.002",
+    "expected": "",
+    "file": "../voice/pause-play-4-0.002.pcm"
+  },
+  {
+    "name": "pause-after-name-0",
+    "file": "pause-after-name-0.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "pause-after-name-1",
+    "file": "pause-after-name-1.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "pause-after-name-2",
+    "file": "pause-after-name-2.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "pause-after-name-3",
+    "file": "pause-after-name-3.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "pause-after-name-4",
+    "file": "pause-after-name-4.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "pause-after-name-5",
+    "file": "pause-after-name-5.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "pause-after-name-6",
+    "file": "pause-after-name-6.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "pause-after-name-7",
+    "file": "pause-after-name-7.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "pause-after-name-8",
+    "file": "pause-after-name-8.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "expired-name-0",
+    "file": "expired-name-0.pcm",
+    "expected": ""
+  },
+  {
+    "name": "expired-name-1",
+    "file": "expired-name-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "quiet-room-0",
+    "file": "quiet-room-0.pcm",
+    "expected": "эклипс пауза"
+  },
+  {
+    "name": "quiet-room-1",
+    "file": "quiet-room-1.pcm",
+    "expected": "эклипс продолжить"
+  },
+  {
+    "name": "quiet-room-2",
+    "file": "quiet-room-2.pcm",
+    "expected": "эклипс следующий"
+  },
+  {
+    "name": "quiet-room-3",
+    "file": "quiet-room-3.pcm",
+    "expected": "эклипс предыдущий"
+  },
+  {
+    "name": "quiet-room-4",
+    "file": "quiet-room-4.pcm",
+    "expected": "эклипс громче"
+  },
+  {
+    "name": "quiet-room-5",
+    "file": "quiet-room-5.pcm",
+    "expected": "эклипс тише"
+  },
+  {
+    "name": "quiet-room-6",
+    "file": "quiet-room-6.pcm",
+    "expected": "эклипс откати"
+  },
+  {
+    "name": "quiet-room-7",
+    "file": "quiet-room-7.pcm",
+    "expected": "эклипс начни запись"
+  },
+  {
+    "name": "quiet-room-8",
+    "file": "quiet-room-8.pcm",
+    "expected": "эклипс закончи запись"
+  },
+  {
+    "name": "reject-extra-0-1",
+    "file": "reject-extra-0-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-0-0.008",
+    "file": "reject-extra-0-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-1-1",
+    "file": "reject-extra-1-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-1-0.008",
+    "file": "reject-extra-1-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-2-1",
+    "file": "reject-extra-2-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-2-0.008",
+    "file": "reject-extra-2-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-3-1",
+    "file": "reject-extra-3-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-3-0.008",
+    "file": "reject-extra-3-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-4-1",
+    "file": "reject-extra-4-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-4-0.008",
+    "file": "reject-extra-4-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-5-1",
+    "file": "reject-extra-5-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-5-0.008",
+    "file": "reject-extra-5-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-6-1",
+    "file": "reject-extra-6-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-6-0.008",
+    "file": "reject-extra-6-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-7-1",
+    "file": "reject-extra-7-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-7-0.008",
+    "file": "reject-extra-7-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "synonym-play-reject-extra-8-1.pcm",
+    "file": "reject-extra-8-1.pcm",
+    "expected": "эклипс продолжить",
+    "phrase": "эклипс включи музыку"
+  },
+  {
+    "name": "synonym-play-reject-extra-8-0.008.pcm",
+    "file": "reject-extra-8-0.008.pcm",
+    "expected": "эклипс продолжить",
+    "phrase": "эклипс включи музыку"
+  },
+  {
+    "name": "reject-extra-9-1",
+    "file": "reject-extra-9-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-9-0.008",
+    "file": "reject-extra-9-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-10-1",
+    "file": "reject-extra-10-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-10-0.008",
+    "file": "reject-extra-10-0.008.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-11-1",
+    "file": "reject-extra-11-1.pcm",
+    "expected": ""
+  },
+  {
+    "name": "reject-extra-11-0.008",
+    "file": "reject-extra-11-0.008.pcm",
+    "expected": ""
+  }
+]

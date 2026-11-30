@@ -110,3 +110,5 @@ test('per-session diagnostics preserve duplicate Spotify sessions without exposi
   assert.equal(data.sessions.items[0].source,data.sessions.items[1].source);assert.equal(JSON.stringify(data).includes('private'),false);
  }finally{f.bridge.stop();}
 });
+
+test('explicit pause and play travel to the native control worker without becoming toggles',async()=>{const f=fixture();try{for(const action of ['pause','pause','play','play']){const pending=f.bridge.command(action);assert.equal(f.control.writes.at(-1).action,action);f.control.packet({type:'reply',id:f.control.writes.at(-1).id,ok:true});assert.equal((await pending).ok,true);}}finally{f.bridge.stop();}});

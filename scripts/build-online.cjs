@@ -1,3 +1,4 @@
+require('./check-release-source.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),pkgPath=path.join(root,'package.json'),lockPath=path.join(root,'package-lock.json');
 const original=fs.readFileSync(pkgPath,'utf8'),originalLock=fs.readFileSync(lockPath,'utf8'),pkg=JSON.parse(original);

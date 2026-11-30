@@ -24,7 +24,7 @@ class SpotifyDirect {
   }});
   this.server.on('error',error=>{this.error=error.code||'ConnectionError';this.onUpdate({directError:this.error});});
   this.server.on('connection',socket=>{
-   const previous=this.client;this.client=socket;this.lastRevision=-1;this.connected=true;this.error=null;this.lastActivity=this.now();previous?.close();
+   const previous=this.client;this.client=socket;this.lastRevision=-1;this.connected=true;this.error=null;this.lastActivity=this.lastEventAt=this.now();previous?.close();
    socket.on('error',()=>{});socket.on('pong',()=>{if(this.client===socket)this.lastActivity=this.now();});
    socket.on('close',()=>{if(this.client===socket){this.client=null;this.disconnect('Прямая связь со Spotify отключена');}});
    socket.on('message',(raw,binary)=>{
@@ -40,7 +40,7 @@ class SpotifyDirect {
   this.health=setInterval(()=>this.poll(),1000);this.health.unref?.();
  }
  poll(){
-  if(this.client&&this.now()-this.lastActivity>6000){const socket=this.client;this.client=null;socket.terminate();this.disconnect('Spotify перестал передавать данные');}
+  if(this.client&&(this.now()-this.lastActivity>6000||this.now()-this.lastEventAt>6000)){const socket=this.client;this.client=null;socket.terminate();this.disconnect('Spotify перестал передавать данные');}
   else if(this.client?.readyState===WebSocket.OPEN){
    this.client.ping();
    // Spotify's background page can suspend timers but still dispatch socket
@@ -62,6 +62,7 @@ class SpotifyDirect {
   this.uri=uri;
   const key='direct:spotify:'+ (this.uri||title+'\u001f'+artist);
   const changed=key!==this.state.trackKey,cover=spotifyCover(packet.cover),coverChanged=cover!==this.coverUrl;
+  if(changed)this.clearSnapshots();
   if(changed||coverChanged){clearTimeout(this.coverRetry);this.coverRetry=null;this.coverAttempts=0;this.coverError=null;this.coverAbort?.abort();this.coverUrl=cover;}
   const duration=Number.isFinite(packet.duration)?Math.max(0,Math.min(604800,packet.duration)):0;
   this.state={...this.state,available:true,active:!!(title||this.uri),source:'Spotify.exe',title,artist,trackKey:key,playing:packet.playing===true,
@@ -98,15 +99,18 @@ class SpotifyDirect {
   finally{clearTimeout(timer);}
  }
  command(action,seconds){
-  if(!['toggle','next','previous','seek','refresh'].includes(action)||action==='seek'&&(!Number.isFinite(seconds)||seconds<0||seconds>604800))return Promise.resolve({ok:false,error:'Некорректная команда'});
+  if(!['toggle','pause','play','next','previous','seek','refresh'].includes(action)||action==='seek'&&(!Number.isFinite(seconds)||seconds<0||seconds>604800))return Promise.resolve({ok:false,error:'Некорректная команда'});
   if(this.client?.readyState!==WebSocket.OPEN)return Promise.resolve({ok:false,error:'Прямая связь со Spotify недоступна'});
   const id=++this.sequence;
   return new Promise(resolve=>{const timer=setTimeout(()=>this.finish(id,{ok:false,error:'Spotify не ответил на команду'}),3000);this.pending.set(id,{resolve,timer});
    this.client.send(JSON.stringify({type:'command',id,action,seconds}),error=>{if(error)this.finish(id,{ok:false,error:'Соединение со Spotify прервано'});});
+   if(action==='next'||action==='previous')this.requestSnapshots();
   });
  }
+ clearSnapshots(){for(const timer of this.snapshotTimers||[])clearTimeout(timer);this.snapshotTimers=[];}
+ requestSnapshots(){this.clearSnapshots();const client=this.client;this.snapshotTimers=[80,220,500,1000].map(delay=>{const timer=setTimeout(()=>{if(this.client===client&&client?.readyState===WebSocket.OPEN)client.send(JSON.stringify({type:'command',id:0,action:'refresh',poll:true}),()=>{});},delay);timer.unref?.();return timer;});}
  finish(id,result){const entry=this.pending.get(id);if(!entry)return;clearTimeout(entry.timer);this.pending.delete(id);entry.resolve(result);}
- disconnect(reason){this.connected=false;clearTimeout(this.coverRetry);this.coverRetry=null;this.coverAbort?.abort();this.coverAbort=null;for(const [id]of this.pending)this.finish(id,{ok:false,error:reason});this.onUpdate({directConnected:false});}
+ disconnect(reason){this.connected=false;this.clearSnapshots();clearTimeout(this.coverRetry);this.coverRetry=null;this.coverAbort?.abort();this.coverAbort=null;for(const [id]of this.pending)this.finish(id,{ok:false,error:reason});this.onUpdate({directConnected:false});}
  diagnostics(){return {connected:this.connected,bridgeVersion:this.bridgeVersion||'unknown',refreshError:this.refreshError||null,playing:!!this.state.playing,coverAttempts:this.coverAttempts,coverError:this.coverError||null,coverPresent:!!this.coverUrl,artworkStatus:this.state.artworkStatus||'missing',positionSeconds:this.state.position??null,durationSeconds:this.state.duration??null,error:this.error||null,lastEventAgeMs:this.lastEventAt?Math.max(0,this.now()-this.lastEventAt):null,lastEventDelayMs:this.lastEventDelayMs??null,port:this.server?.address()?.port||this.port};}
  stop(){this.closed=true;clearInterval(this.health);clearTimeout(this.coverRetry);this.coverAbort?.abort();const socket=this.client;this.client=null;socket?.terminate();this.disconnect('Прямое подключение закрыто');this.server?.close();this.server=null;}
 }

@@ -1,4 +1,6 @@
 const defaults = Object.freeze({
+  voiceEnabled:false, voiceMicrophone:'default', showLyrics:false,
+  crosshairEnabled:false, crosshairPreset:'cross', crosshairPixels:'0'.repeat(441), crosshairColor:'#7cff6b', crosshairScale:2, crosshairOpacity:100, crosshairOutline:true,
   ...{"advancedTheme":false,"separateIslandAccent":false,"sidebarColor":"#181322","cardColor":"#201a2b","mutedColor":"#a49aaf","lineColor":"#393145","islandSurface":"#120d1d","islandGradient":"#211831","islandText":"#f0ebfa","islandMuted":"#b2a7c0","islandAccent":"#bda2ff","islandBorder":"#665680","glowColor":"#bda2ff","shadowColor":"#000000","buttonColor":"#bda2ff","buttonText":"#21162f","gradientEnabled":true,"gradientAngle":145,"islandOpacity":100,"borderOpacity":45,"borderWidth":1,"shadowStrength":30,"shadowBlur":22,"compactRadius":30,"cardRadius":12},
   performanceMode: 'balanced', enabled: true, topmost: true, hoverExpand: true, sounds: true, reducedMotion: false, autoLaunch: true,
   showSeconds: false, hour12: false, showWeather: true, showMusic: true,  showDownloads:true, downloadSound:true, transferSound:true, completionVolume:45, downloadTone:'soft', transferTone:'chime', transferReplacementVersion:1,showTransfers:true,replaceTransferWindow:true,transferDetails:true,
@@ -26,6 +28,13 @@ function sanitize(input = {}) {
   for (const key of ["customAccent","surfaceColor","textColor","sidebarColor","cardColor","mutedColor","lineColor","islandSurface","islandGradient","islandText","islandMuted","islandAccent","islandBorder","glowColor","shadowColor","buttonColor","buttonText"]) if (typeof input[key] === 'string' && /^#[0-9a-f]{6}$/i.test(input[key])) out[key] = input[key].toLowerCase();
   if (input.monitor === 'primary' || (typeof input.monitor === 'number' && Number.isInteger(input.monitor))) out.monitor = input.monitor;
   if(typeof input.ayuDownloadFolder==='string'&&input.ayuDownloadFolder.length<1024&&require('node:path').isAbsolute(input.ayuDownloadFolder)&&!/[\x00-\x1f]/.test(input.ayuDownloadFolder))out.ayuDownloadFolder=input.ayuDownloadFolder;
+  if(typeof input.voiceMicrophone==='string'&&input.voiceMicrophone.length>0&&input.voiceMicrophone.length<=1024&&!/[\x00-\x1f]/.test(input.voiceMicrophone))out.voiceMicrophone=input.voiceMicrophone;
+  const crosshair=require('../src/crosshair-core.js');
+  if(['custom',...Object.keys(crosshair.presets)].includes(input.crosshairPreset))out.crosshairPreset=input.crosshairPreset;
+  if(crosshair.valid(input.crosshairPixels))out.crosshairPixels=input.crosshairPixels;
+  if(typeof input.crosshairColor==='string'&&/^#[0-9a-f]{6}$/i.test(input.crosshairColor))out.crosshairColor=input.crosshairColor.toLowerCase();
+  if(Number.isFinite(input.crosshairScale))out.crosshairScale=crosshair.normalizeScale(input.crosshairScale);
+  if(Number.isFinite(input.crosshairOpacity))out.crosshairOpacity=Math.round(Math.max(15,Math.min(100,input.crosshairOpacity)));
   const c = input.city;
   if (c && typeof c.name === 'string' && c.name.length <= 100 && Number.isFinite(c.latitude) && Math.abs(c.latitude) <= 90 && Number.isFinite(c.longitude) && Math.abs(c.longitude) <= 180) {
     out.city = { name: c.name, country: typeof c.country === 'string' ? c.country.slice(0,100) : '', latitude: c.latitude, longitude: c.longitude };

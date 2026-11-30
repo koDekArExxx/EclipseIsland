@@ -119,7 +119,7 @@ class MediaBridge {
     if(this.child?.stdin.writable){try{this.child.stdin.write(JSON.stringify({id:0,action:'refresh',metadataOnly:true})+'\n');}catch{}}
   }
   command(action, seconds) {
-    if (!['toggle','next','previous','seek','refresh'].includes(action) || (action === 'seek' && (!Number.isFinite(seconds) || seconds < 0 || seconds > 604800))) return Promise.resolve({ok:false,error:'Некорректная команда'});
+    if (!['toggle','pause','play','next','previous','seek','refresh'].includes(action) || (action === 'seek' && (!Number.isFinite(seconds) || seconds < 0 || seconds > 604800))) return Promise.resolve({ok:false,error:'Некорректная команда'});
     if(action==='refresh'&&!this.child){clearTimeout(this.restartTimer);this.restartTimer=null;this.restartAttempts=0;this.start();}
     if(action!=='refresh'&&this.control)return this.control.command(action,seconds,this.state.source,this.state.trackKey);
     if (!this.child?.stdin.writable) return Promise.resolve({ok:false,error:'Медиасервис недоступен'});

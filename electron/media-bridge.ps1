@@ -136,12 +136,19 @@ try {
                 if ($null -eq $Target) { throw 'No active media session' }
                 $Operation=switch ($Command.action) {
                     'toggle' { $Target.TryTogglePlayPauseAsync() }
+                    'pause' { $Target.TryPauseAsync() }
+                    'play' { $Target.TryPlayAsync() }
                     'next' { $Target.TrySkipNextAsync() }
                     'previous' { $Target.TrySkipPreviousAsync() }
                     'seek' {
                         $Seconds=[double]$Command.seconds
                         if ([double]::IsNaN($Seconds) -or [double]::IsInfinity($Seconds) -or $Seconds -lt 0 -or $Seconds -gt 604800) { throw 'Invalid seek position' }
-                        $Target.TryChangePlaybackPositionAsync([long]($Seconds*10000000))
+                        $SeekTimeline=$Target.GetTimelineProperties()
+                        $Lower=[Math]::Max($SeekTimeline.StartTime.TotalSeconds,$SeekTimeline.MinSeekTime.TotalSeconds)
+                        $Upper=$SeekTimeline.EndTime.TotalSeconds
+                        if($SeekTimeline.MaxSeekTime.TotalSeconds -gt $Lower){$Upper=[Math]::Min($Upper,$SeekTimeline.MaxSeekTime.TotalSeconds)}
+                        $Absolute=[Math]::Max($Lower,[Math]::Min([Math]::Max($Lower,$Upper),$SeekTimeline.StartTime.TotalSeconds+$Seconds))
+                        $Target.TryChangePlaybackPositionAsync([long]($Absolute*10000000))
                     }
                     default { throw 'Unknown command' }
                 }
@@ -210,9 +217,9 @@ try {
                     $Playback=$Session.GetPlaybackInfo()
                     $Timeline=$null;try{$Timeline=$Session.GetTimelineProperties()}catch{}
                     $Playing=$Playback.PlaybackStatus.ToString() -eq 'Playing'
-                    $Position=if($null -ne $Timeline){$Timeline.Position.TotalSeconds}else{0}
+                    $Position=if($null -ne $Timeline){[Math]::Max(0,($Timeline.Position-$Timeline.StartTime).TotalSeconds)}else{0}
                     if ($Playing -and $null -ne $Timeline) { $Position += [Math]::Max(0,([DateTimeOffset]::UtcNow-$Timeline.LastUpdatedTime).TotalSeconds)*$(if ($null -ne $Playback.PlaybackRate) {[double]$Playback.PlaybackRate} else {1}) }
-                    $Duration=if($null -ne $Timeline){[Math]::Max(0,$Timeline.EndTime.TotalSeconds)}else{0}
+                    $Duration=if($null -ne $Timeline){[Math]::Max(0,($Timeline.EndTime-$Timeline.StartTime).TotalSeconds)}else{0}
                     $Snapshot.playing=$Playing; $Snapshot.duration=$Duration
                     $Snapshot.position=[Math]::Min([Math]::Max(0,$Position),$Duration)
                     $Snapshot.canToggle=[bool]$Playback.Controls.IsPlayPauseToggleEnabled

@@ -7,18 +7,18 @@ const root=path.join(__dirname,'../src');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fixture(overlay=false){
   const dom=new JSDOM(fs.readFileSync(path.join(root,overlay?'overlay.html':'index.html'),'utf8'),{url:'http://localhost/'+(overlay?'?view=overlay':''),runScripts:'outside-only',pretendToBeVisual:true});
-  const {window:w}=dom;let listener;const commands=[],applied=[],captureCommands=[],captureSaves=[],transferCommands=[],heartbeats=[],toolCommands=[];let saved;
+  const {window:w}=dom;let listener;const volumeCommands=[];let volumeLevel=50;const commands=[],applied=[],captureCommands=[],captureSaves=[],transferCommands=[],heartbeats=[],toolCommands=[];let saved;
   const timers=new Map(),nativeSetTimeout=w.setTimeout.bind(w),nativeClearTimeout=w.clearTimeout.bind(w);
   w.setTimeout=(fn,delay,...args)=>{let id;id=nativeSetTimeout(()=>{timers.delete(id);fn(...args);},delay);timers.set(id,delay);return id;};
   w.clearTimeout=id=>{timers.delete(id);nativeClearTimeout(id);};
   const initial={settings:{...require('../electron/settings.cjs').defaults,sounds:false},weather:{status:'empty'},media:{available:true,active:false},capture:{status:'idle',active:false,settings:{...require('../electron/capture-store.cjs').defaults,folder:'C:\\Videos\\EclipseIsland'},recent:[]},transfers:{items:[],status:'ready'},tools:{entries:[],recent:[],settings:{copy:true,folder:'C:\\Pictures\\EclipseIsland'}},platform:'win32',version:'0.1.0',shortcuts:{expand:true,visibility:true},monitors:[{id:13,label:'Test display'}]};
   w.ResizeObserver=class{observe(){}disconnect(){}};
   w.HTMLElement.prototype.scrollTo=function(){};
-  w.island={launcherProcesses:async()=>({ok:true,items:[{id:'proc-1',name:'Spotify',title:'Музыка',target:'C:/Spotify.exe',pids:[17]},{id:'proc-2',name:'Editor',title:'Код',target:'C:/Editor.exe',pids:[20]}]}),focusInput:value=>toolCommands.push({type:'focus',value}),launcher:async(action,id,value)=>{toolCommands.push({type:'launcher',action,id,value});return action==='open-all'?{ok:true,launched:2,total:2}:{ok:true};},screenshot:async(action,id)=>{toolCommands.push({type:'screenshot',action,id});return {ok:true,copied:true};},toolsSettings:async patch=>{toolCommands.push({type:'settings',patch});initial.tools={...initial.tools,settings:{...initial.tools.settings,...patch}};listener({type:'tools',value:initial.tools});return {ok:true};},screenshotFolder:async()=>{toolCommands.push({type:'folder'});return {ok:true};},captureSources:async()=>[{id:'screen:1:0',name:'Экран 1',thumbnail:''}],captureSettings:async patch=>{captureSaves.push(patch);initial.capture={...initial.capture,settings:{...initial.capture.settings,...patch}};listener({type:'capture',value:initial.capture});return initial.capture;},capture:async(action,id)=>{captureCommands.push({action,id});if(action==='start')initial.capture={...initial.capture,active:true,status:'recording',elapsed:0};if(action==='pause')initial.capture={...initial.capture,status:initial.capture.status==='paused'?'recording':'paused'};if(action==='stop')initial.capture={...initial.capture,active:false,status:'idle',recent:[{id:'a'.repeat(32),name:'EclipseIsland-Test.webm',bytes:1024,createdAt:1000,duration:12}]};listener({type:'capture',value:initial.capture});return initial.capture;},transfer:async(action,id)=>{transferCommands.push({action,id});return {ok:true};},activityHeartbeat:ids=>heartbeats.push(ids),mediaApplied:sequence=>applied.push(sequence),init:async()=>initial,on:fn=>{listener=fn;},save:async value=>{saved=value;return value;},media:async(action,seconds)=>{commands.push({action,seconds});return {ok:true};},bounds:()=>{},cities:async()=>({ok:true,items:[{name:'Москва',country:'Россия',latitude:55.75,longitude:37.61}]}),selectCity:async()=>{},refreshWeather:async()=>{},showSettings:page=>toolCommands.push({type:'show-settings',page}),minimize:()=>{},close:()=>{},quit:()=>{}};
+  w.island={volume:async delta=>{volumeCommands.push(delta);volumeLevel=Math.max(0,Math.min(100,volumeLevel+delta));return {ok:true,level:volumeLevel,muted:false};},launcherProcesses:async()=>({ok:true,items:[{id:'proc-1',name:'Spotify',title:'Музыка',target:'C:/Spotify.exe',pids:[17]},{id:'proc-2',name:'Editor',title:'Код',target:'C:/Editor.exe',pids:[20]}]}),focusInput:value=>toolCommands.push({type:'focus',value}),launcher:async(action,id,value)=>{toolCommands.push({type:'launcher',action,id,value});return action==='open-all'?{ok:true,launched:2,total:2}:{ok:true};},screenshot:async(action,id)=>{toolCommands.push({type:'screenshot',action,id});return {ok:true,copied:true};},toolsSettings:async patch=>{toolCommands.push({type:'settings',patch});initial.tools={...initial.tools,settings:{...initial.tools.settings,...patch}};listener({type:'tools',value:initial.tools});return {ok:true};},screenshotFolder:async()=>{toolCommands.push({type:'folder'});return {ok:true};},captureSources:async()=>[{id:'screen:1:0',name:'Экран 1',thumbnail:''}],captureSettings:async patch=>{captureSaves.push(patch);initial.capture={...initial.capture,settings:{...initial.capture.settings,...patch}};listener({type:'capture',value:initial.capture});return initial.capture;},capture:async(action,id)=>{captureCommands.push({action,id});if(action==='start')initial.capture={...initial.capture,active:true,status:'recording',elapsed:0};if(action==='pause')initial.capture={...initial.capture,status:initial.capture.status==='paused'?'recording':'paused'};if(action==='stop')initial.capture={...initial.capture,active:false,status:'idle',recent:[{id:'a'.repeat(32),name:'EclipseIsland-Test.webm',bytes:1024,createdAt:1000,duration:12}]};listener({type:'capture',value:initial.capture});return initial.capture;},transfer:async(action,id)=>{transferCommands.push({action,id});return {ok:true};},activityHeartbeat:ids=>heartbeats.push(ids),mediaApplied:sequence=>applied.push(sequence),init:async()=>initial,on:fn=>{listener=fn;},save:async value=>{saved=value;return value;},media:async(action,seconds)=>{commands.push({action,seconds});return {ok:true};},bounds:()=>{},cities:async()=>({ok:true,items:[{name:'Москва',country:'Россия',latitude:55.75,longitude:37.61}]}),selectCity:async()=>{},refreshWeather:async()=>{},showSettings:page=>toolCommands.push({type:'show-settings',page}),minimize:()=>{},close:()=>{},quit:()=>{}};
   // Execute the actual renderer modules in one lexical scope; no browser or network is used.
-  const bundle=['icons.js','model.js','browser-api.js','audio.js','controls.js','app.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')+(name==='model.js'?'\nconst esc=escapeHTML;const escape=escapeHTML;':'')).join('\n');
+  const bundle=['icons.js','model.js','browser-api.js','audio.js','controls.js','crosshair-core.js','crosshair-editor.js','lyrics-core.js','media-seek.js','voice-commands.js','app.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')+(name==='model.js'?'\nconst esc=escapeHTML;const escape=escapeHTML;':'')).join('\n');
   w.eval(bundle);await sleep(40);
-  return {dom,w,document:w.document,commands,applied,timers,captureCommands,captureSaves,transferCommands,heartbeats,toolCommands,emit:(type,value,sequence)=>listener({type,value,sequence}),saved:()=>saved};
+  return {dom,w,document:w.document,commands,volumeCommands,applied,timers,captureCommands,captureSaves,transferCommands,heartbeats,toolCommands,emit:(type,value,sequence)=>listener({type,value,sequence}),saved:()=>saved};
 }
 test('settings UI saves changes, navigates, expands and protects media metadata',async()=>{
   const f=await fixture();const {document:d,w}=f;
@@ -412,5 +412,127 @@ test('screenshot input reset releases an interrupted pointer and leaves expanded
  const f=await fixture(true);try{const d=f.document,w=f.w;let released=0;d.querySelector('[data-expand]').click();const target=d.querySelector('[data-island-tab="weather"]');target.hasPointerCapture=id=>id===9;target.releasePointerCapture=id=>{assert.equal(id,9);released++;};
  const down=new w.Event('pointerdown',{bubbles:true});Object.defineProperty(down,'pointerId',{value:9});target.dispatchEvent(down);target.classList.add('button-press');f.emit('input-reset',77);
  assert.equal(released,1);assert.equal(target.classList.contains('button-press'),false);assert.equal(d.querySelector('.island-expanded').inert,false);target.click();assert.ok(d.querySelector('.island-weather,.island-empty'));
+ }finally{f.dom.window.close();}
+});
+
+test('seeking Yandex music does not snap to a stale player timeline and a track change releases the seek',async()=>{
+ const f=await fixture(true),d=f.document,w=f.w;
+ try{
+  f.emit('media',{available:true,active:true,trackKey:'yandex-a',source:'YandexMusic.exe',title:'Song',artist:'Artist',duration:180,position:10,playing:false,canSeek:true});
+  f.emit('expand');d.querySelector('[data-island-tab="music"]').click();const slider=d.querySelector('[data-seek]');
+  slider.value='90';slider.dispatchEvent(new w.Event('input',{bubbles:true}));slider.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);
+  f.emit('media',{trackKey:'yandex-a',position:10});assert.equal(Number(slider.value),90);assert.equal(d.querySelector('[data-position]').textContent,'1:30');assert.deepEqual(f.commands.at(-1),{action:'seek',seconds:90});
+  f.emit('media',{trackKey:'yandex-a',position:90});assert.equal(Number(slider.value),90);
+  f.emit('media',{active:true,trackKey:'yandex-b',title:'Next',duration:200,position:0,canSeek:true});assert.equal(Number(slider.value),0);assert.equal(d.querySelector('[data-seek]'),slider);
+ }finally{f.dom.window.close();}
+});
+test('compact island replaces the title with one synced line, including while collapsed, and restores it safely',async()=>{
+ const f=await fixture(true),d=f.document;
+ try{
+  const media={available:true,active:true,trackKey:'lyrics-a',title:'Song',artist:'Artist',duration:180,position:1,playing:false,canSeek:true};
+  f.emit('media',media);const title=d.querySelector('.compact-track');
+  assert.equal(d.querySelector('.island').classList.contains('expanded'),false);
+  f.emit('lyrics',{status:'ready',trackKey:'lyrics-a',synced:true,lines:[{at:0,text:'First'},{at:30,text:'<script>bad</script>'},{at:60,text:''}]});assert.equal(title.textContent,'Song');
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,showLyrics:true,sounds:false});assert.equal(title.textContent,'First');assert.equal(title.classList.contains('is-lyric'),true);
+  f.emit('media',{trackKey:'lyrics-a',position:35});assert.equal(title.textContent,'<script>bad</script>');assert.equal(title.querySelector('script'),null);
+  f.emit('media',{trackKey:'lyrics-a',position:65});assert.equal(title.textContent,'Song','instrumental breaks use the title');
+  f.emit('media',{trackKey:'lyrics-a',position:5});assert.equal(title.textContent,'First','backward seeks select the correct line');
+  f.emit('expand');d.querySelector('[data-island-tab="music"]').click();assert.equal(d.querySelector('[data-lyrics],.lyrics-card'),null);assert.equal(d.querySelector('[data-track-title]').textContent,'Song');
+  f.emit('media',{trackKey:'lyrics-b',title:'Other',position:0});assert.equal(title.textContent,'Other');
+  f.emit('lyrics',{status:'ready',trackKey:'lyrics-a',synced:false,text:'Stale lyrics'});assert.equal(title.textContent,'Other');
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,sounds:false});assert.equal(title.textContent,'Other');assert.equal(title.classList.contains('is-lyric'),false);
+ }finally{f.dom.window.close();}
+});
+test('compact lyrics keep a light clock while collapsed and stop it when disabled, paused or hidden',async()=>{
+ const f=await fixture(true),d=f.document;let clock=5000;f.w.Date.now=()=>clock;
+ try{
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,showLyrics:true,sounds:false});
+  f.emit('media',{available:true,active:true,trackKey:'clock',title:'Song',duration:100,position:0,playing:true});
+  f.emit('lyrics',{status:'ready',trackKey:'clock',synced:true,lines:[{at:0,text:'One'},{at:1,text:'Two'}]});
+  assert.equal(d.querySelector('.island').classList.contains('expanded'),false);assert.ok([...f.timers.values()].includes(250));
+  clock+=1200;await sleep(280);assert.equal(d.querySelector('.compact-track').textContent,'Two');
+  f.emit('media',{trackKey:'clock',playing:false});assert.equal([...f.timers.values()].includes(250),false);
+  f.emit('media',{trackKey:'clock',playing:true});assert.ok([...f.timers.values()].includes(250));
+  f.emit('view-visible',false);assert.equal(f.timers.size,0);
+  f.emit('view-visible',true);assert.ok([...f.timers.values()].includes(250));
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,showLyrics:false,sounds:false});assert.equal([...f.timers.values()].includes(250),false);assert.equal(d.querySelector('.compact-track').textContent,'Song');
+ }finally{f.dom.window.close();}
+});
+test('music settings contain only the lyrics opt-in, never a separate lyrics panel',async()=>{
+ const f=await fixture(),d=f.document;
+ try{d.querySelector('.sidebar [data-nav="music"]').click();assert.ok(d.querySelector('[data-setting="showLyrics"]'));assert.equal(d.querySelector('[data-lyrics],.lyrics-card'),null);}finally{f.dom.window.close();}
+});
+
+test('plain lyrics remain visible as one manually selectable line instead of silently disappearing',async()=>{
+ const f=await fixture(true),d=f.document,w=f.w;
+ try{
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,showLyrics:true,sounds:false});
+  f.emit('media',{available:true,active:true,trackKey:'plain',title:'Song',artist:'Artist',duration:180,position:0,playing:true});
+  f.emit('lyrics',{status:'ready',trackKey:'plain',synced:false,text:'First line\n\nSecond <line>\nThird line'});
+  assert.equal(d.querySelector('.compact-track').textContent,'First line');assert.equal([...f.timers.values()].includes(250),false,'plain text must not invent a synchronized timeline');
+  const wheel=new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:50,altKey:true});d.querySelector('.compact-track').dispatchEvent(wheel);assert.equal(wheel.defaultPrevented,true);assert.equal(d.querySelector('.compact-track').textContent,'Second <line>');assert.equal(d.querySelector('.compact-track line'),null);
+  f.emit('expand');d.querySelector('[data-island-tab="music"]').click();assert.match(d.querySelector('[data-lyrics-state]').textContent,/без таймингов/);d.querySelector('[data-lyric-step="1"]').click();assert.equal(d.querySelector('.compact-track').textContent,'Third line');assert.equal(d.querySelector('[data-lyric-step="1"]').disabled,true);
+  f.emit('media',{trackKey:'plain',position:60});assert.equal(d.querySelector('.compact-track').textContent,'Third line');d.querySelector('[data-lyric-step="-1"]').click();assert.equal(d.querySelector('.compact-track').textContent,'Second <line>');
+ }finally{f.dom.window.close();}
+});
+test('lyrics fetch failure has a visible reason and a working retry, then a real loader update reaches the compact title',async()=>{
+ const f=await fixture(true),d=f.document,{Lyrics}=require('../electron/lyrics.cjs');let online=false;
+ const media={available:true,active:true,trackKey:'flow',title:'Song',artist:'Artist',duration:180,position:0,playing:false};
+ const service=new Lyrics(value=>f.emit('lyrics',value),{delay:0,requestGap:0,retryDelays:[],fetch:async()=>{if(!online)throw Error('handshake');return new Response(JSON.stringify({syncedLyrics:'[00:00]Fetched line\n[00:10]Next line'}),{status:200});}});
+ try{
+  f.emit('settings',{...require('../electron/settings.cjs').defaults,showLyrics:true,sounds:false});f.emit('media',media);f.emit('expand');d.querySelector('[data-island-tab="music"]').click();
+  service.update(true,media);await sleep(15);assert.match(d.querySelector('[data-lyrics-state]').textContent,/Не удалось загрузить/);assert.equal(d.querySelector('[data-lyrics-retry]').hidden,false);
+  online=true;f.w.island.retryLyrics=async()=>{service.update(true,media,{force:true});return {ok:true};};d.querySelector('[data-lyrics-retry]').click();await sleep(15);
+  assert.equal(d.querySelector('.compact-track').textContent,'Fetched line');assert.match(d.querySelector('[data-lyrics-state]').textContent,/синхронизированы/);
+ }finally{service.stop();f.dom.window.close();}
+});
+
+test('wheel over the real island changes system volume and shows the confirmed level',async()=>{
+ const f=await fixture(true),d=f.document,w=f.w;try{
+  const wheel=(target,deltaY,extra={})=>{const event=new w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY,...extra});target.dispatchEvent(event);return event;};
+  assert.equal(wheel(d.querySelector('.island-compact'),-100).defaultPrevented,true);await sleep(5);assert.deepEqual(f.volumeCommands,[2]);assert.equal(d.querySelector('[data-system-volume-value]').textContent,'52%');assert.equal(d.querySelector('[data-system-volume]').hidden,false);
+  wheel(d.querySelector('.island-compact'),100);await sleep(5);assert.deepEqual(f.volumeCommands,[2,-2]);assert.equal(d.querySelector('[data-system-volume-value]').textContent,'50%');
+  assert.equal(wheel(d.querySelector('.island-compact'),-100,{ctrlKey:true}).defaultPrevented,false);assert.equal(f.volumeCommands.length,2);
+  f.emit('media',{available:true,active:true,trackKey:'track',title:'New track',artist:'Artist'});assert.equal(d.querySelector('[data-system-volume]').hidden,false);assert.equal(d.querySelector('[data-system-volume-value]').textContent,'50%');
+  await sleep(1250);assert.equal(d.querySelector('[data-system-volume]').hidden,true);assert.equal(d.querySelector('.island').classList.contains('volume-feedback-visible'),false);
+ }finally{f.dom.window.close();}
+});
+test('small trackpad movements accumulate into one volume step and settings preview does not change Windows volume',async()=>{
+ const f=await fixture(true);try{const el=f.document.querySelector('.island-compact');for(let i=0;i<4;i++)el.dispatchEvent(new f.w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:-25}));await sleep(5);assert.deepEqual(f.volumeCommands,[2]);}finally{f.dom.window.close();}
+ const preview=await fixture();try{preview.document.querySelector('.island-compact').dispatchEvent(new preview.w.WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:-100}));assert.equal(preview.volumeCommands.length,0);}finally{preview.dom.window.close();}
+});
+
+test('voice settings are off by default, expose the requested commands, and save yes/no as booleans',async()=>{
+ const f=await fixture(),d=f.document,w=f.w;try{
+  d.querySelector('.sidebar [data-nav="voice"]').click();const select=d.querySelector('[data-setting="voiceEnabled"]');assert.equal(select.value,'false');
+  for(const command of ['Пауза','Продолжить','Следующий','Предыдущий','Громче','Тише','Откати','Начни запись','Закончи запись'])assert.ok(d.querySelector('.voice-commands').textContent.includes('Эклипс, '+command.toLowerCase()));
+  select.value='true';select.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);assert.equal(f.saved().voiceEnabled,true);f.emit('voice',{status:'listening'});assert.match(d.querySelector('[data-voice-status]').textContent,/Слушаю/);
+  select.value='false';select.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);assert.equal(f.saved().voiceEnabled,false);assert.match(d.querySelector('[data-voice-status]').textContent,/Выключено/);
+ }finally{f.dom.window.close();}
+});
+
+test('replay recovery becomes visible live and its retry button routes to the capture controller',async()=>{
+ const f=await fixture(),d=f.document;try{d.querySelector('.sidebar [data-nav="capture"]').click();const box=d.querySelector('[data-replay-recovery]');assert.equal(box.hidden,true);f.emit('replay',{status:'off',recoveryAvailable:true});assert.equal(box.hidden,false);d.querySelector('[data-capture-action="replay-retry"]').click();await sleep(5);assert.equal(f.captureCommands.at(-1).action,'replay-retry');}finally{f.dom.window.close();}
+});
+
+test('voice microphone choice saves the ID, refreshes missing devices without changing selection, and shows a live input meter',async()=>{
+ const f=await fixture(),d=f.document,w=f.w;let devices=[{id:'endpoint:usb',name:'USB microphone'}],calls=0;w.island.voiceDevices=async()=>{calls++;return {ok:true,items:devices};};
+ try{d.querySelector('.sidebar [data-nav="voice"]').click();await sleep(10);const mic=d.querySelector('[data-setting="voiceMicrophone"]');assert.equal(mic.value,'default');assert.match(d.querySelector('[data-voice-input-choice]').textContent,/Системный/);assert.ok(JSON.parse(mic.closest('[data-choice]').dataset.choiceOptions).some(x=>x.label==='USB microphone'));mic.value='endpoint:usb';mic.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);assert.equal(f.saved().voiceMicrophone,'endpoint:usb');const enabled=d.querySelector('[data-setting="voiceEnabled"]');enabled.value='true';enabled.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);f.emit('voice',{status:'listening',level:63,signal:true,microphone:'USB microphone'});assert.equal(d.querySelector('[data-voice-input-monitor]').hidden,false);assert.equal(d.querySelector('[data-voice-input-meter]').getAttribute('aria-valuenow'),'63');assert.match(d.querySelector('[data-voice-input-signal]').textContent,/Сигнал есть/);devices=[];d.querySelector('[data-voice-input-refresh]').click();await sleep(10);assert.equal(calls,2);assert.equal(d.querySelector('[data-setting="voiceMicrophone"]').value,'endpoint:usb');assert.match(d.querySelector('[data-voice-input-choice]').textContent,/недоступен/);f.emit('voice',{status:'off'});assert.equal(d.querySelector('[data-voice-input-monitor]').hidden,true);}finally{f.dom.window.close();}
+});
+
+test('voice UI explains recognition failure separately from microphone signal and action errors',async()=>{const f=await fixture(),d=f.document,w=f.w;try{d.querySelector('.sidebar [data-nav="voice"]').click();const enabled=d.querySelector('[data-setting="voiceEnabled"]');enabled.value='true';enabled.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);f.emit('voice',{status:'listening',signal:true,level:60,recognition:'uncertain',heardCommand:'пауза'});assert.match(d.querySelector('[data-voice-recognition]').textContent,/Неуверенно.*пауза/);f.emit('voice',{status:'listening',recognition:'executed',heardCommand:'пауза'});assert.match(d.querySelector('[data-voice-recognition]').textContent,/Команда отправлена/);f.emit('voice',{status:'listening',recognition:'action-error',heardCommand:'пауза',actionError:'Плеер недоступен'});assert.match(d.querySelector('[data-voice-recognition]').textContent,/Не удалось/);assert.match(d.querySelector('[data-voice-status]').textContent,/Плеер недоступен/);}finally{f.dom.window.close();}});
+
+test('voice microphone readout shows automatic input gain alongside the selected device',async()=>{const f=await fixture(),d=f.document,w=f.w;try{d.querySelector('.sidebar [data-nav="voice"]').click();const enabled=d.querySelector('[data-setting="voiceEnabled"]');enabled.value='true';enabled.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep(5);f.emit('voice',{status:'listening',signal:true,level:52,gain:32,microphone:'USB microphone'});assert.match(d.querySelector('[data-voice-input-active]').textContent,/USB microphone.*автоусиление.*32/);assert.equal(d.querySelector('[data-voice-input-meter]').getAttribute('aria-valuenow'),'52');}finally{f.dom.window.close();}});
+
+test('voice settings display every supported synonym under its action',async()=>{
+ const f=await fixture();
+ try{
+  f.document.querySelector('.sidebar [data-nav="voice"]').click();
+  const rows=[...f.document.querySelectorAll('.voice-commands .setting-row')];
+  const {groups}=require('../src/voice-commands.js');assert.equal(rows.length,groups.length);
+  for(const [index,group] of groups.entries()){
+   assert.ok(rows[index].textContent.includes('Эклипс'));
+   for(const phrase of group.aliases)assert.ok(rows[index].textContent.includes('«'+phrase+'»')||rows[index].textContent.includes('Эклипс, '+phrase),phrase);
+  }
  }finally{f.dom.window.close();}
 });

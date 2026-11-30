@@ -7,11 +7,24 @@ class MediaHub {
   this.direct=options.directFactory?options.directFactory(p=>this.directUpdate(p)):new SpotifyDirect(p=>this.directUpdate(p),processArtwork,options.direct);
  }
  start(){this.native.start();this.direct.start();}
- nativeUpdate(patch){this.nativeState={...this.nativeState,...patch};this.publish();}
- directUpdate(patch){if(patch.directConnected===false)this.directState={};else this.directState={...this.directState,...patch};this.publish();}
+ nativeUpdate(patch){
+  const previous=this.nativeState;
+  this.nativeState={...previous,...patch};
+  if(this.source==='auto'&&/spotify/i.test(this.nativeState.source||'')&&patch.title&&previous.title===this.directState.title&&previous.artist===this.directState.artist&&patch.title!==previous.title)this.nativeMetadata=true;
+  this.publish();
+ }
+ directUpdate(patch){
+  if(patch.directConnected===false){this.directState={};this.nativeMetadata=false;}
+  else{
+   if(patch.title&&(patch.title!==this.directState.title||patch.title===this.nativeState.title))this.nativeMetadata=false;
+   this.directState={...this.directState,...patch};
+  }
+  this.publish();
+ }
  usesDirect(){
   if(!this.direct.connected||!this.directState.active)return false;
   if(this.source!=='auto')return /spotify/i.test(this.source);
+  if(this.nativeMetadata&&/spotify/i.test(this.nativeState.source||''))return false;
   if(!this.nativeState.active||/spotify/i.test(this.nativeState.source||''))return true;
   // Windows has selected another player. Its active playback wins over Spotify,
   // including when Spotify also reports Playing in an old background session.
@@ -30,7 +43,7 @@ class MediaHub {
   this.state=next;if(Object.keys(patch).length)this.onUpdate(patch);
  }
  setSource(source){if(!this.native.setSource(source))return false;this.source=source;this.publish();return true;}
- command(action,seconds){return this.usesDirect()?this.direct.command(action,seconds):this.native.command(action,seconds);}
+ command(action,seconds){const direct=this.usesDirect()||this.nativeMetadata&&this.direct.connected&&this.directState.active&&/spotify/i.test(this.state.source||'');return direct?this.direct.command(action,seconds):this.native.command(action,seconds);}
  getDiagnostics(){const native=this.native.getDiagnostics(),direct=this.direct.diagnostics();return {...native,backend:this.usesDirect()?'direct-spotify':native.backend,source:this.state.source||native.source,active:!!this.state.active,artworkStatus:this.state.artworkStatus,...(this.usesDirect()?{metadataAgeMs:direct.lastEventAgeMs,timings:{directEventDelayMs:direct.lastEventDelayMs},native}:{}),direct};}
  stop(){this.direct.stop();this.native.stop();}
 }

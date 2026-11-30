@@ -6,6 +6,7 @@
  const player=Spicetify.Player;
  let socket,revision=0,retryTimer,currentURI='',coverRequest=0,eventTrack,hasSongEvent=false;
  let anchorPosition=0,anchorAt=Date.now(),wasPlaying=false,hasProgressEvent=false,artIdentity='',getterPosition,playbackOverride=null;
+ const observedURIs=new Set(),observedPlaybacks=new Set();let liveCaughtUp=false,candidateURI='',candidateAt=0,candidateCount=0;
  function send(packet){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(packet));}
  function read(getter,fallback){try{return getter()??fallback;}catch{return fallback;}}
  // Once songchange supplies a track, only another songchange may replace it.
@@ -32,6 +33,15 @@
  }
  function snapshot(progress){
   const live=stateWithItem(read(()=>player.data,null));
+  // A songchange can be dropped while Spotify is backgrounded. Reconcile a
+  // genuinely NEW stable live snapshot, but never resurrect a known stale cache
+  // that has not caught up with the last song event.
+  const liveURI=live?.item?.uri||'',nowAt=Date.now();
+  if(hasSongEvent&&liveURI===eventTrack?.item?.uri){liveCaughtUp=true;candidateURI='';}
+  else if(hasSongEvent&&liveURI&&(liveCaughtUp||!observedURIs.has(liveURI)||(typeof live.playback_id==='string'&&live.playback_id.length>0&&!observedPlaybacks.has(live.playback_id)))){
+   if(candidateURI!==liveURI){candidateURI=liveURI;candidateAt=nowAt;candidateCount=0;}
+   if(++candidateCount>=2&&nowAt-candidateAt>=180){eventTrack=live;playbackOverride=playingOf(live);liveCaughtUp=true;candidateURI='';}
+  }else candidateURI='';
   // Metadata may arrive after songchange. Only enrich the SAME URI; keep the
   // event's title and identity authoritative when the getter still has old data.
   if(hasSongEvent&&live?.item?.uri===eventTrack?.item?.uri){
@@ -43,8 +53,10 @@
    if(duration)eventTrack.duration=duration;
   }
   const data=hasSongEvent?eventTrack:live;
+  if(typeof data?.playback_id==='string'&&data.playback_id.length>0){observedPlaybacks.add(data.playback_id);if(observedPlaybacks.size>256)observedPlaybacks.delete(observedPlaybacks.values().next().value);}
   const item=data?.item,metadata=item?.metadata||{};
   const uri=item?.uri||'',changed=uri!==currentURI;currentURI=uri;
+  if(uri){observedURIs.add(uri);if(observedURIs.size>256)observedURIs.delete(observedURIs.values().next().value);}
   if(changed){hasProgressEvent=false;getterPosition=undefined;}
   const cover=coverOf(item),now=Date.now(),playing=!!item&&(playbackOverride??read(()=>player.isPlaying(),false));
   const sameTrack=!hasSongEvent||live?.item?.uri===uri;
@@ -57,7 +69,7 @@
   if(Number.isFinite(sampled))getterPosition=sampled;
   anchorPosition=Number.isFinite(position)?Math.max(0,position):0;anchorAt=now;wasPlaying=playing;
   const duration=milliseconds(data?.duration,item?.duration_ms,metadata.duration,sameTrack?read(()=>player.getDuration(),0):0);
-  send({type:'state',bridgeVersion:'0.5.5',revision:++revision,sentAt:now,uri,title:item?.name||metadata.title||'',artist:metadata.artist_name||'',album:metadata.album_title||'',cover,
+  send({type:'state',bridgeVersion:'0.7.1',revision:++revision,sentAt:now,uri,title:item?.name||metadata.title||'',artist:metadata.artist_name||item?.artists?.map(a=>a.name).filter(Boolean).join(', ')||'',album:metadata.album_title||'',cover,
    playing,position:anchorPosition,duration:duration/1000});
   const identity=uri+'|'+cover;
   if(identity!==artIdentity){artIdentity=identity;loadArtwork(uri,cover);}
@@ -87,8 +99,10 @@
      case 'next':await player.next();break;
      case 'previous':await player.back();break;
      case 'toggle':await player.togglePlay();break;
+     case 'pause':if(typeof player.pause!=='function')throw Error('pause unavailable');await player.pause();break;
+     case 'play':if(typeof player.play!=='function')throw Error('play unavailable');await player.play();break;
      case 'seek':if(!Number.isFinite(packet.seconds)||packet.seconds<0||packet.seconds>604800)throw Error('invalid seek');await player.seek(packet.seconds*1000);anchorPosition=packet.seconds;anchorAt=Date.now();hasProgressEvent=true;break;
-     case 'refresh':if(packet.poll)snapshot();else publishTrack();break;
+     case 'refresh':if(packet.poll)snapshot();else publishTrack();send({type:'reply',id:packet.id,ok:true});return;
      default:throw Error('invalid command');
     }
     send({type:'reply',id:packet.id,ok:true});snapshot();
@@ -101,7 +115,7 @@
   // Null is emitted during initialization and transitions. It is not a new
   // track identity and must not permanently disable the live-data bootstrap.
   if(data?.item){
-   eventTrack=data;
+   eventTrack=data;liveCaughtUp=false;candidateURI='';
    hasSongEvent=true;playbackOverride=playingOf(data);
   }
   publishTrack();

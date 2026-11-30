@@ -5,7 +5,7 @@ test('ordinary recording suspends replay first and quitting cannot restart a bac
  class Tray extends EventEmitter{setToolTip(){}setContextMenu(){}}
  const app=new EventEmitter();Object.assign(app,{commandLine:{appendSwitch(){},getSwitchValue:()=>''},getPath:()=>'/mock',setName(){},setPath(){},requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),isReady:()=>true,setAppUserModelId(){},getVersion:()=> '0.7.0',quit:()=>quit++});
  const screen=new EventEmitter();Object.assign(screen,{getAllDisplays:()=>[],getPrimaryDisplay:()=>({bounds:{x:0,y:0,width:1920}})});
- const electron={app,screen,BrowserWindow:Window,ipcMain:{handle:(name,fn)=>handlers[name]=fn,on(){}},Tray,Menu:{buildFromTemplate:()=>[]},globalShortcut:{register:()=>true,unregister(){},unregisterAll(){}},nativeImage:{createFromPath:()=>({})},protocol:{registerSchemesAsPrivileged(){}},dialog:{}};
+ const electron={powerMonitor:new EventEmitter(),app,screen,BrowserWindow:Window,ipcMain:{handle:(name,fn)=>handlers[name]=fn,on(){}},Tray,Menu:{buildFromTemplate:()=>[]},globalShortcut:{register:()=>true,unregister(){},unregisterAll(){}},nativeImage:{createFromPath:()=>({})},protocol:{registerSchemesAsPrivileged(){}},dialog:{}};
  const main=path.resolve(__dirname,'../electron/main.cjs');
  const mocked=name=>{
   if(name==='electron')return electron;if(name==='node:fs')return {mkdirSync(){},readFileSync(){throw Error('No settings');},writeFileSync(){},renameSync(){}};

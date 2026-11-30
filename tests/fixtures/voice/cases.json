@@ -1,0 +1,282 @@
+[
+  {
+    "name": "пауза / neural / gain 1",
+    "expected": "пауза",
+    "file": "command-00.pcm"
+  },
+  {
+    "name": "пауза / neural / gain 0.04",
+    "expected": "пауза",
+    "file": "command-01.pcm"
+  },
+  {
+    "name": "следующий / neural / gain 1",
+    "expected": "следующий",
+    "file": "command-02.pcm"
+  },
+  {
+    "name": "следующий / neural / gain 0.04",
+    "expected": "следующий",
+    "file": "command-03.pcm"
+  },
+  {
+    "name": "предыдущий / neural / gain 1",
+    "expected": "предыдущий",
+    "file": "command-04.pcm"
+  },
+  {
+    "name": "предыдущий / neural / gain 0.04",
+    "expected": "предыдущий",
+    "file": "command-05.pcm"
+  },
+  {
+    "name": "громче / neural / gain 1",
+    "expected": "громче",
+    "file": "command-06.pcm"
+  },
+  {
+    "name": "громче / neural / gain 0.04",
+    "expected": "громче",
+    "file": "command-07.pcm"
+  },
+  {
+    "name": "тише / neural / gain 1",
+    "expected": "тише",
+    "file": "command-08.pcm"
+  },
+  {
+    "name": "тише / neural / gain 0.04",
+    "expected": "тише",
+    "file": "command-09.pcm"
+  },
+  {
+    "name": "откати / neural / gain 1",
+    "expected": "откати",
+    "file": "command-10.pcm"
+  },
+  {
+    "name": "откати / neural / gain 0.04",
+    "expected": "откати",
+    "file": "command-11.pcm"
+  },
+  {
+    "name": "начни запись / neural / gain 1",
+    "expected": "начни запись",
+    "file": "command-12.pcm"
+  },
+  {
+    "name": "начни запись / neural / gain 0.04",
+    "expected": "начни запись",
+    "file": "command-13.pcm"
+  },
+  {
+    "name": "закончи запись / neural / gain 1",
+    "expected": "закончи запись",
+    "file": "command-14.pcm"
+  },
+  {
+    "name": "закончи запись / neural / gain 0.04",
+    "expected": "закончи запись",
+    "file": "command-15.pcm"
+  },
+  {
+    "name": "привет как дела / neural / gain 1",
+    "expected": "",
+    "file": "command-16.pcm"
+  },
+  {
+    "name": "сегодня хорошая погода / neural / gain 1",
+    "expected": "",
+    "file": "command-17.pcm"
+  },
+  {
+    "name": "я люблю эту музыку / neural / gain 1",
+    "expected": "",
+    "file": "command-18.pcm"
+  },
+  {
+    "name": "пауза / very quiet / gain 0.008",
+    "file": "quiet-00.pcm",
+    "expected": "пауза"
+  },
+  {
+    "name": "пауза / very quiet / gain 0.002",
+    "file": "quiet-01.pcm",
+    "expected": "пауза"
+  },
+  {
+    "name": "следующий / very quiet / gain 0.008",
+    "file": "quiet-02.pcm",
+    "expected": "следующий"
+  },
+  {
+    "name": "следующий / very quiet / gain 0.002",
+    "file": "quiet-03.pcm",
+    "expected": "следующий"
+  },
+  {
+    "name": "предыдущий / very quiet / gain 0.008",
+    "file": "quiet-04.pcm",
+    "expected": "предыдущий"
+  },
+  {
+    "name": "предыдущий / very quiet / gain 0.002",
+    "file": "quiet-05.pcm",
+    "expected": "предыдущий"
+  },
+  {
+    "name": "громче / very quiet / gain 0.008",
+    "file": "quiet-06.pcm",
+    "expected": "громче"
+  },
+  {
+    "name": "громче / very quiet / gain 0.002",
+    "file": "quiet-07.pcm",
+    "expected": "громче"
+  },
+  {
+    "name": "тише / very quiet / gain 0.008",
+    "file": "quiet-08.pcm",
+    "expected": "тише"
+  },
+  {
+    "name": "тише / very quiet / gain 0.002",
+    "file": "quiet-09.pcm",
+    "expected": "тише"
+  },
+  {
+    "name": "откати / very quiet / gain 0.008",
+    "file": "quiet-10.pcm",
+    "expected": "откати"
+  },
+  {
+    "name": "откати / very quiet / gain 0.002",
+    "file": "quiet-11.pcm",
+    "expected": "откати"
+  },
+  {
+    "name": "начни запись / very quiet / gain 0.008",
+    "file": "quiet-12.pcm",
+    "expected": "начни запись"
+  },
+  {
+    "name": "начни запись / very quiet / gain 0.002",
+    "file": "quiet-13.pcm",
+    "expected": "начни запись"
+  },
+  {
+    "name": "закончи запись / very quiet / gain 0.008",
+    "file": "quiet-14.pcm",
+    "expected": "закончи запись"
+  },
+  {
+    "name": "закончи запись / very quiet / gain 0.002",
+    "file": "quiet-15.pcm",
+    "expected": "закончи запись"
+  },
+  {
+    "name": "noise:silence",
+    "file": "noise-silence.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:white",
+    "file": "noise-white.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:hum",
+    "file": "noise-hum.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:clicks",
+    "file": "noise-clicks.pcm",
+    "expected": ""
+  },
+  {
+    "name": "noise:faint-burst",
+    "file": "noise-faint-burst.pcm",
+    "expected": ""
+  },
+  {
+    "name": "продолжить / gain 1",
+    "expected": "продолжить",
+    "file": "pause-play-0-1.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.04",
+    "expected": "продолжить",
+    "file": "pause-play-0-0.04.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.008",
+    "expected": "продолжить",
+    "file": "pause-play-0-0.008.pcm"
+  },
+  {
+    "name": "продолжить / gain 0.002",
+    "expected": "продолжить",
+    "file": "pause-play-0-0.002.pcm"
+  },
+  {
+    "name": "папа / gain 1",
+    "expected": "",
+    "file": "pause-play-1-1.pcm"
+  },
+  {
+    "name": "папа / gain 0.008",
+    "expected": "",
+    "file": "pause-play-1-0.008.pcm"
+  },
+  {
+    "name": "папа / gain 0.002",
+    "expected": "",
+    "file": "pause-play-1-0.002.pcm"
+  },
+  {
+    "name": "папу / gain 1",
+    "expected": "",
+    "file": "pause-play-2-1.pcm"
+  },
+  {
+    "name": "папу / gain 0.008",
+    "expected": "",
+    "file": "pause-play-2-0.008.pcm"
+  },
+  {
+    "name": "папу / gain 0.002",
+    "expected": "",
+    "file": "pause-play-2-0.002.pcm"
+  },
+  {
+    "name": "пара / gain 1",
+    "expected": "",
+    "file": "pause-play-3-1.pcm"
+  },
+  {
+    "name": "пара / gain 0.008",
+    "expected": "",
+    "file": "pause-play-3-0.008.pcm"
+  },
+  {
+    "name": "пара / gain 0.002",
+    "expected": "",
+    "file": "pause-play-3-0.002.pcm"
+  },
+  {
+    "name": "остров папа / gain 1",
+    "expected": "",
+    "file": "pause-play-4-1.pcm"
+  },
+  {
+    "name": "остров папа / gain 0.008",
+    "expected": "",
+    "file": "pause-play-4-0.008.pcm"
+  },
+  {
+    "name": "остров папа / gain 0.002",
+    "expected": "",
+    "file": "pause-play-4-0.002.pcm"
+  }
+]

@@ -349,6 +349,35 @@ html.reduced-motion .island .panel-enter{animation:none!important}
 .island-tabs>button:active{transform:scale(.95)}
 
 .island-weather-source{font-size:9px!important;opacity:.75;margin-top:10px!important}
+
+/* Compact lyrics use the title's existing single-line width and ellipsis. */
+.compact-track.is-lyric{font-weight:500}
+.crosshair-editor{padding:18px;border:1px solid var(--line);border-radius:18px;background:rgba(var(--accent-rgb),.035);max-width:680px}.crosshair-editor h3{font-size:21px;margin:5px 0 8px}.crosshair-editor header p,.crosshair-note{font-size:11px;color:var(--muted);line-height:1.5}.crosshair-workbench{display:flex;align-items:center;justify-content:center;gap:18px;margin:16px 0}.crosshair-workbench canvas{display:block;max-width:100%;image-rendering:auto}.crosshair-workbench [data-crosshair-grid]{width:252px;height:252px;touch-action:none;cursor:crosshair;border:1px solid var(--line);border-radius:4px}.crosshair-preview{min-width:0;text-align:center;background:radial-gradient(ellipse,#383f4b,#181b24);border-radius:14px;overflow:hidden;border:1px solid var(--line)}.crosshair-preview small{display:block;margin-bottom:12px;color:#a9b4c6;font-size:10px}.crosshair-preview canvas{width:192px;height:192px}
+.crosshair-presets,.crosshair-tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.crosshair-editor button{background:rgba(var(--accent-rgb),.06);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:10px}.crosshair-editor button:hover,.crosshair-editor button[aria-pressed=true]{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);color:var(--accent)}.crosshair-tools label{display:flex;align-items:center;gap:8px;font-size:11px;margin-left:auto}.crosshair-tools input[type=color]{width:30px;height:28px;padding:2px;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}.crosshair-range,.crosshair-switch{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:11px;color:var(--text)}.crosshair-range input{min-width:0;flex:1;accent-color:var(--accent)}.crosshair-range output{min-width:22px;text-align:right;color:var(--accent)}.crosshair-switch{justify-content:space-between}.crosshair-note{display:block;margin-top:10px}
+.island-panel .crosshair-editor{padding:0;border:0;background:none}.island-panel .crosshair-preview{display:none}.island-panel .crosshair-workbench{margin:12px 0}.island-tabs{overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}.island-tabs>button{flex-shrink:0}.island-panel .crosshair-editor header p{font-size:10px}.island-panel .crosshair-editor h3{font-size:17px}
+
+.crosshair-color{margin-left:auto}.crosshair-color .color-control{gap:6px}.crosshair-color .hex-input{width:72px;font-size:10px}.crosshair-color .color-trigger{width:30px;height:30px;min-height:0;padding:4px}.island-panel [data-crosshair-grid]{width:210px;height:210px}
+
+.crosshair-size{padding:10px 0;font-size:11px}.crosshair-size-controls{display:flex;align-items:center;gap:8px;margin-top:9px}.crosshair-size-controls input{min-width:0;flex:1;accent-color:var(--accent)}.crosshair-editor .crosshair-size-controls button{width:29px;height:29px;padding:0;font-size:18px}.crosshair-size-controls output{min-width:36px;text-align:right;color:var(--accent)}.crosshair-editor .crosshair-power{display:block;width:100%;margin:12px 0 6px;padding:12px;font-size:12px;border-color:var(--accent);color:var(--accent)}.crosshair-editor .crosshair-power[aria-pressed=true]{background:rgba(var(--accent-rgb),.2)}.crosshair-editor button:disabled{opacity:.35;cursor:default}
+
+.lyrics-availability{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10px;line-height:1.5;color:var(--muted)}.lyrics-availability[hidden],.lyrics-line-nav[hidden],.lyrics-availability [hidden]{display:none}.lyrics-availability>[data-lyrics-state]{flex:1;min-width:0}.lyrics-availability .text-button{font-size:10px;white-space:nowrap;color:var(--accent)}.lyrics-line-nav{display:flex;gap:4px}.lyrics-line-nav button{width:24px;height:24px;border:1px solid var(--line);border-radius:7px;color:var(--accent);font-size:18px}.lyrics-line-nav button:disabled{opacity:.3}
+
+/* Grow the shell around a single line; the native viewport follows its width. */
+.island:not(.expanded),.overlay-mode .island:not(.expanded){width:var(--compact-width,328px)}.island.expanded,.overlay-mode .island.expanded{width:max(446px,var(--compact-width,328px))}.island .compact-track,.overlay-mode .island .compact-track{max-width:none;min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}.compact-text{display:inline-block;white-space:pre}.compact-track.has-overflow .compact-text{animation:compactTextTravel var(--text-duration,10s) ease-in-out 1s infinite alternate}.ui-paused .compact-text,.reduced-motion .compact-text{animation-play-state:paused!important}@keyframes compactTextTravel{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--text-travel,0))}}
+
+/* A short, noninteractive readout shares the existing compact shell. */
+.system-volume-readout{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 22px;pointer-events:none;font-size:11px;color:inherit}.system-volume-readout[hidden]{display:none!important}.system-volume-readout>.icon{width:17px;height:17px;color:var(--accent)}.system-volume-readout strong{min-width:35px;text-align:right;font-size:11px;font-variant-numeric:tabular-nums}.system-volume-bar{height:3px;flex:1;max-width:110px;border-radius:3px;background:rgba(var(--accent-rgb),.16);overflow:hidden}.system-volume-bar i{display:block;height:100%;background:var(--accent);border-radius:inherit}.volume-feedback-visible>.island-compact>.compact-left,.volume-feedback-visible>.island-compact>.compact-right{visibility:hidden}
+
+.sidebar nav{min-height:0;overflow-y:auto;scrollbar-width:thin}.voice-state{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;color:var(--muted);font-size:11px;border-top:1px solid var(--line)}.voice-commands .setting-row{justify-content:space-between;gap:22px}.voice-commands .setting-row>strong{min-width:145px;font-size:12px}.voice-commands .setting-row>span{color:var(--muted);font-size:11px;text-align:right}
+
+/* Recording keeps transport controls and transitions, but pauses purely decorative loops. */
+.capture-busy .equalizer i,.capture-busy .album-art::before,.capture-busy .island::before,.capture-busy .island::after{animation-play-state:paused!important}
+
+[data-replay-recovery][hidden]{display:none!important}
+
+.voice-input-tools{display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:4px 20px 14px}.voice-input-tools>[role=status]{flex:1;color:var(--muted);font-size:11px}.voice-input-monitor{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}.voice-input-monitor[hidden]{display:none!important}.voice-input-meter{width:140px;height:5px;overflow:hidden;border-radius:5px;background:rgba(var(--accent-rgb),.12)}.voice-input-meter i{display:block;width:var(--voice-input-level,0%);height:100%;background:var(--accent);border-radius:inherit;transition:width .18s linear}.voice-input-monitor small{margin-left:auto;font-size:10px}[data-voice-input-choice]{max-width:52%;min-width:150px}[data-voice-input-choice] .choice-control,[data-voice-input-choice] .choice-trigger{max-width:100%}[data-voice-input-choice] [data-choice-label]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.voice-recognition{flex-basis:100%;font-size:11px;min-height:15px;color:var(--text)}
 </style>
 </head>
 <body><div id="boot-loader" class="boot-loader"><div class="loader-tile"><span class="loader-logo" aria-hidden="true"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6L12 3Z"/></svg></span><strong>EclipseIsland</strong><span class="loader-caption">Ваше пространство готовится…</span><div class="loader-line"><i></i></div></div></div><div id="app"></div><div id="toast" role="status" aria-live="polite"></div><script>const paths = {
@@ -397,7 +426,7 @@ html.reduced-motion .island .panel-enter{animation:none!important}
 function icon(name,cls='') { return `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.spark}</svg>`; }
 
 const STYLE_DEFAULTS={"advancedTheme":false,"separateIslandAccent":false,"sidebarColor":"#181322","cardColor":"#201a2b","mutedColor":"#a49aaf","lineColor":"#393145","islandSurface":"#120d1d","islandGradient":"#211831","islandText":"#f0ebfa","islandMuted":"#b2a7c0","islandAccent":"#bda2ff","islandBorder":"#665680","glowColor":"#bda2ff","shadowColor":"#000000","buttonColor":"#bda2ff","buttonText":"#21162f","gradientEnabled":true,"gradientAngle":145,"islandOpacity":100,"borderOpacity":45,"borderWidth":1,"shadowStrength":30,"shadowBlur":22,"compactRadius":30,"cardRadius":12};
-const DEFAULTS={...STYLE_DEFAULTS,performanceMode:'balanced',enabled:true,topmost:true,hoverExpand:true,sounds:true,reducedMotion:false,autoLaunch:true,showSeconds:false,hour12:false,showWeather:true,showMusic:true,showDownloads:true,downloadSound:true,transferSound:true,completionVolume:45,downloadTone:'soft',transferTone:'chime',ayuDownloadFolder:null,transferReplacementVersion:1,showTransfers:true,replaceTransferWindow:true,transferDetails:true,scale:100,offset:18,monitor:'primary',accent:'violet',city:null,uiRenderer:'modern',islandRenderer:'modern',loaderRenderer:'modern',customAccent:'#bda2ff',surfaceColor:'#120d1d',textColor:'#f0ebfa',blur:24,opacity:78,tint:15,glow:15,radius:28,soundVolume:28,mediaSource:'auto'};
+const DEFAULTS={...STYLE_DEFAULTS,voiceEnabled:false,voiceMicrophone:'default',showLyrics:false,crosshairEnabled:false,crosshairPreset:'cross',crosshairPixels:'0'.repeat(441),crosshairColor:'#7cff6b',crosshairScale:2,crosshairOpacity:100,crosshairOutline:true,performanceMode:'balanced',enabled:true,topmost:true,hoverExpand:true,sounds:true,reducedMotion:false,autoLaunch:true,showSeconds:false,hour12:false,showWeather:true,showMusic:true,showDownloads:true,downloadSound:true,transferSound:true,completionVolume:45,downloadTone:'soft',transferTone:'chime',ayuDownloadFolder:null,transferReplacementVersion:1,showTransfers:true,replaceTransferWindow:true,transferDetails:true,scale:100,offset:18,monitor:'primary',accent:'violet',city:null,uiRenderer:'modern',islandRenderer:'modern',loaderRenderer:'modern',customAccent:'#bda2ff',surfaceColor:'#120d1d',textColor:'#f0ebfa',blur:24,opacity:78,tint:15,glow:15,radius:28,soundVolume:28,mediaSource:'auto'};
 const PALETTES={mint:'#bcebc5',violet:'#bda2ff',blue:'#b3d6ff',peach:'#f2ccb2',rose:'#f5a1ca',amber:'#efcb7b'};
 // Common accent follows the selected swatch unless explicitly separated.
 function syncIslandAccent(settings){
@@ -538,7 +567,7 @@ function createBrowserAPI(){
     emit('weather',weather);return weather;
   }
   return {
-    init:async()=>({settings,weather,media:{available:false,reason:'Системная музыка доступна в приложении Windows'},autostart:{supported:false,enabled:false},platform:'browser',version:'1.0.8',shortcuts:{expand:false,visibility:false},monitors:[],downloads:{items:[],recent:[],status:'ready'}}),
+    init:async()=>({settings,weather,media:{available:false,reason:'Системная музыка доступна в приложении Windows'},autostart:{supported:false,enabled:false},platform:'browser',version:'1.1.2',shortcuts:{expand:false,visibility:false},monitors:[],downloads:{items:[],recent:[],status:'ready'}}),
     save:async value=>{localStorage.setItem('island-settings',JSON.stringify(value));settings=value;emit('settings',settings);return settings;},
     cities:async query=>{try{return {ok:true,items:await weatherClient.searchCities(query)};}catch{return {ok:false,error:'Нет соединения с сервисом поиска'};}},
     selectCity:async city=>{settings={...settings,city};localStorage.setItem('island-settings',JSON.stringify(settings));emit('settings',settings);return refreshWeather(true);},
@@ -722,6 +751,301 @@ function initControls(options={}){
   window.addEventListener('resize',()=>closeControls({restore:false}));
 }
 
+// Shared, dependency-free pixel format used by settings, editor and desktop surface.
+(function(root){
+ const size=21,center=10;
+ const presets={cross:'Крест',dot:'Точка',ring:'Кольцо',tee:'Т-образный',diamond:'Ромб'};
+ function pattern(name='cross'){
+  return Array.from({length:size*size},(_,i)=>{
+   const x=i%size-center,y=Math.floor(i/size)-center,d=Math.hypot(x,y);
+   return Number(name==='dot'?d<=1:name==='ring'?d>=4&&d<5.2:name==='diamond'?Math.abs(x)+Math.abs(y)===6:name==='tee'?(y===0&&Math.abs(x)>=3&&Math.abs(x)<=8)||(x===0&&y>=3&&y<=8):(x===0&&Math.abs(y)>=3&&Math.abs(y)<=8)||(y===0&&Math.abs(x)>=3&&Math.abs(x)<=8));
+  }).join('');
+ }
+ function pixels(settings){return settings.crosshairPreset==='custom'&&valid(settings.crosshairPixels)?settings.crosshairPixels:pattern(settings.crosshairPreset);}
+ function valid(value){return typeof value==='string'&&value.length===size*size&&/^[01]+$/.test(value);}
+ function surfaceSize(scale){return Math.ceil((size*normalizeScale(scale)+4)/2)*2;}
+ function prepareCanvas(canvas,width,height,ratio=1){
+  ratio=Number.isFinite(ratio)&&ratio>0?ratio:1;
+  const pixelsWide=Math.max(1,Math.round(width*ratio)),pixelsHigh=Math.max(1,Math.round(height*ratio));
+  if(canvas.width!==pixelsWide)canvas.width=pixelsWide;
+  if(canvas.height!==pixelsHigh)canvas.height=pixelsHigh;
+  canvas.style.width=width+'px';canvas.style.height=height+'px';
+  const ctx=canvas.getContext('2d');
+  if(ctx)ctx.setTransform(pixelsWide/width,0,0,pixelsHigh/height,0,0);
+  return ctx;
+ }
+ function drawPreset(ctx,preset,cell,color,outline){
+  const middle=size*cell/2;
+  ctx.beginPath();ctx.lineCap='round';ctx.lineJoin='round';
+  if(preset==='dot'){
+   if(outline){ctx.fillStyle='#000';ctx.arc(middle,middle,1.2*cell+1,0,Math.PI*2);ctx.fill();ctx.beginPath();}
+   ctx.fillStyle=color;ctx.arc(middle,middle,1.2*cell,0,Math.PI*2);ctx.fill();return;
+  }
+  if(preset==='ring')ctx.arc(middle,middle,4.5*cell,0,Math.PI*2);
+  else if(preset==='diamond'){
+   ctx.moveTo(middle,middle-6*cell);ctx.lineTo(middle+6*cell,middle);ctx.lineTo(middle,middle+6*cell);ctx.lineTo(middle-6*cell,middle);ctx.closePath();
+  }else{
+   for(const [x,y]of [[-1,0],[1,0],[0,1],...(preset==='tee'?[]:[[0,-1]])]){
+    ctx.moveTo(middle+x*3*cell,middle+y*3*cell);ctx.lineTo(middle+x*8*cell,middle+y*8*cell);
+   }
+  }
+  if(outline){ctx.strokeStyle='#000';ctx.lineWidth=cell+2;ctx.stroke();}
+  ctx.strokeStyle=color;ctx.lineWidth=cell;ctx.stroke();
+ }
+ function draw(ctx,bits,{cell=2,color='#7cff6b',opacity=100,outline=true,grid=false,preset='custom'}={}){
+  if(!ctx)return;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();
+  ctx.save();ctx.globalAlpha=1;
+  if(grid){ctx.fillStyle='#12151c';ctx.fillRect(0,0,size*cell,size*cell);ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=size;i++){ctx.moveTo(i*cell+.5,0);ctx.lineTo(i*cell+.5,size*cell);ctx.moveTo(0,i*cell+.5);ctx.lineTo(size*cell,i*cell+.5);}ctx.stroke();}
+  ctx.globalAlpha=opacity/100;
+  if(!grid&&Object.hasOwn(presets,preset))drawPreset(ctx,preset,cell,color,outline);
+  else{
+   const points=Array.from(bits,(v,i)=>v==='1'?{x:i%size*cell,y:Math.floor(i/size)*cell}:null).filter(Boolean);
+   if(outline){ctx.fillStyle='#000';for(const p of points)ctx.fillRect(p.x-1,p.y-1,cell+2,cell+2);}
+   ctx.fillStyle=color;for(const p of points)ctx.fillRect(p.x,p.y,cell,cell);
+  }
+  ctx.restore();
+ }
+ function line(bits,from,to,value){
+  const out=bits.split('');let [x,y]=from;const [ex,ey]=to,dx=Math.abs(ex-x),dy=-Math.abs(ey-y),sx=x<ex?1:-1,sy=y<ey?1:-1;let error=dx+dy;
+  for(;;){if(x>=0&&x<size&&y>=0&&y<size)out[y*size+x]=value;if(x===ex&&y===ey)break;const e=2*error;if(e>=dy){error+=dy;x+=sx;}if(e<=dx){error+=dx;y+=sy;}}
+  return out.join('');
+ }
+ function normalizeScale(value){return Number.isFinite(value)?Math.round(Math.max(.5,Math.min(8,value))*10)/10:2;}
+ const api={size,presets,pattern,pixels,valid,draw,line,normalizeScale,surfaceSize,prepareCanvas};root.EclipseCrosshair=api;if(typeof module==='object')module.exports=api;
+})(globalThis);
+
+
+
+const core=globalThis.EclipseCrosshair;
+function crosshairMarkup(settings){return `<section class="crosshair-editor"><header><span class="eyebrow">ТОЧНО В ЦЕНТРЕ</span><h3>Ваш прицел</h3><p>Рисуйте по клеткам. Правая кнопка или ластик стирают.</p></header><div class="crosshair-workbench"><canvas data-crosshair-grid width="252" height="252" aria-label="Пиксельный редактор прицела, 21 на 21 клетку"></canvas><div class="crosshair-preview"><canvas data-crosshair-preview width="192" height="192" aria-label="Предпросмотр прицела"></canvas><small>На экране</small></div></div><div class="crosshair-presets">${Object.entries({...core.presets,custom:'Свой'}).map(([id,name])=>`<button type="button" data-crosshair-preset="${id}" aria-pressed="${settings.crosshairPreset===id}">${name}</button>`).join('')}</div><div class="crosshair-tools"><button data-crosshair-pen aria-pressed="true">Карандаш</button><button data-crosshair-eraser aria-pressed="false">Ластик</button><button data-crosshair-clear>Очистить</button><div class="crosshair-color">${colorControl('crosshairColor','Цвет прицела',settings.crosshairColor)}</div></div><div class="crosshair-size"><span>Размер прицела</span><div class="crosshair-size-controls"><button type="button" data-crosshair-size="-1" aria-label="Уменьшить прицел">−</button><input type="range" min="0.5" max="8" step="0.1" value="${settings.crosshairScale}" data-setting="crosshairScale" aria-label="Размер прицела"><button type="button" data-crosshair-size="1" aria-label="Увеличить прицел">+</button><output data-setting-value="crosshairScale">${settings.crosshairScale}×</output></div></div><label class="crosshair-range">Непрозрачность <input type="range" min="15" max="100" value="${settings.crosshairOpacity}" data-setting="crosshairOpacity" aria-label="Непрозрачность прицела"><output data-setting-value="crosshairOpacity">${settings.crosshairOpacity}</output></label><label class="crosshair-switch"><span>Чёрная обводка</span><input class="toggle" type="checkbox" data-setting="crosshairOutline" ${settings.crosshairOutline?'checked':''}></label><button type="button" class="crosshair-power" data-crosshair-toggle aria-pressed="${settings.crosshairEnabled}">${settings.crosshairEnabled?'Выключить прицел':'Включить прицел'}</button><small class="crosshair-note">Центр выбранного экрана. Прицел пропускает нажатия. Для игры используйте оконный режим без рамки.</small></section>`;}
+function initCrosshairEditor(app,getSettings,save){
+ let stroke=null,erase=false;
+ function refresh(settings=getSettings()){
+  const bits=core.pixels(settings);
+  app.querySelectorAll('[data-crosshair-toggle]').forEach(el=>{el.textContent=settings.crosshairEnabled?'Выключить прицел':'Включить прицел';el.setAttribute('aria-pressed',String(settings.crosshairEnabled));});
+  app.querySelectorAll('[data-crosshair-size]').forEach(el=>el.disabled=Number(el.dataset.crosshairSize)<0?settings.crosshairScale<=.5:settings.crosshairScale>=8);
+  app.querySelectorAll('[data-crosshair-grid]').forEach(canvas=>{const width=canvas.closest('.island')?210:252,ctx=core.prepareCanvas(canvas,width,width,window.devicePixelRatio||1);core.draw(ctx,bits,{cell:width/core.size,color:settings.crosshairColor,grid:true,outline:false});});
+  app.querySelectorAll('[data-crosshair-preview]').forEach(canvas=>{
+   const ctx=core.prepareCanvas(canvas,192,192,window.devicePixelRatio||1),cell=core.normalizeScale(settings.crosshairScale);
+   if(!ctx)return;
+   ctx.translate((192-core.size*cell)/2,(192-core.size*cell)/2);
+   core.draw(ctx,bits,{preset:settings.crosshairPreset,cell,color:settings.crosshairColor,opacity:settings.crosshairOpacity,outline:settings.crosshairOutline});
+  });
+  app.querySelectorAll('[data-crosshair-preset]').forEach(el=>el.setAttribute('aria-pressed',String(settings.crosshairPreset===el.dataset.crosshairPreset)));
+ }
+ function point(event,canvas){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(20,Math.floor((event.clientX-r.left)/r.width*21))),Math.max(0,Math.min(20,Math.floor((event.clientY-r.top)/r.height*21)))];}
+ function paint(event){if(!stroke||event.pointerId!==stroke.id)return;const to=point(event,stroke.canvas);stroke.bits=core.line(stroke.bits,stroke.last,to,stroke.value);stroke.last=to;refresh({...getSettings(),crosshairPreset:'custom',crosshairPixels:stroke.bits});}
+ function finish(event){if(!stroke||event&&event.pointerId!==stroke.id)return;const current=stroke;stroke=null;try{current.canvas.releasePointerCapture(current.id);}catch{}save({crosshairPreset:'custom',crosshairPixels:current.bits});}
+ app.addEventListener('pointerdown',event=>{const canvas=event.target.closest('[data-crosshair-grid]');if(!canvas||stroke||![0,2].includes(event.button))return;event.preventDefault();const bits=core.pixels(getSettings()),p=point(event,canvas);stroke={canvas,id:event.pointerId,bits,last:p,value:erase||event.button===2?'0':'1'};canvas.setPointerCapture(event.pointerId);paint(event);});
+ app.addEventListener('pointermove',paint);for(const type of ['pointerup','pointercancel','lostpointercapture'])app.addEventListener(type,finish);
+ window.addEventListener('blur',()=>finish());
+ app.addEventListener('contextmenu',event=>{if(event.target.matches('[data-crosshair-grid]'))event.preventDefault();});
+ app.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;
+  if(el.hasAttribute('data-crosshair-toggle'))save({crosshairEnabled:!getSettings().crosshairEnabled});
+  if(el.hasAttribute('data-crosshair-size'))save({crosshairScale:core.normalizeScale(getSettings().crosshairScale+Number(el.dataset.crosshairSize)*.1)});
+  if(el.dataset.crosshairPreset)save({crosshairPreset:el.dataset.crosshairPreset});
+  if(el.hasAttribute('data-crosshair-clear'))save({crosshairPreset:'custom',crosshairPixels:'0'.repeat(441)});
+  if(el.matches('[data-crosshair-pen],[data-crosshair-eraser]')){erase=el.hasAttribute('data-crosshair-eraser');app.querySelectorAll('[data-crosshair-pen]').forEach(b=>b.setAttribute('aria-pressed',String(!erase)));app.querySelectorAll('[data-crosshair-eraser]').forEach(b=>b.setAttribute('aria-pressed',String(erase)));}
+ });
+ app.addEventListener('input',event=>{if(event.target.dataset.setting?.startsWith('crosshair'))refresh({...getSettings(),[event.target.dataset.setting]:event.target.type==='range'?Number(event.target.value):event.target.value});});
+ return {refresh,cancel:()=>finish()};
+}
+
+(function(root){
+ function parseLRC(source){
+  if(typeof source!=='string')return [];source=source.slice(0,200000);
+  const offset=Number(source.match(/\[offset:([+-]?\d+)\]/i)?.[1]||0)/1000,lines=[];
+  for(const row of source.split(/\r?\n/).slice(0,3000)){
+   const tags=[...row.matchAll(/\[(\d{1,3}):([0-5]\d)(?:[.:](\d{1,3}))?\]/g)];
+   const text=row.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:\.\d+)?>/g,'').trim().slice(0,500);
+   for(const tag of tags){const at=Number(tag[1])*60+Number(tag[2])+Number('0.'+(tag[3]||'0'))-offset;if(Number.isFinite(at))lines.push({at:Math.max(0,at),text});}
+  }
+  return lines.sort((a,b)=>a.at-b.at).slice(0,5000);
+ }
+ function indexAt(lines,seconds){let lo=0,hi=lines.length;while(lo<hi){const mid=(lo+hi)>>1;if(lines[mid].at<=seconds)lo=mid+1;else hi=mid;}return lo-1;}
+ const api={parseLRC,indexAt};root.EclipseLyrics=api;if(typeof module==='object')module.exports=api;
+})(globalThis);
+
+// A seek acknowledgement precedes the player's next timeline report. Hold the
+// requested position briefly instead of snapping back to pre-command packets.
+class SeekState {
+ constructor(now=Date.now){this.now=now;this.pending=null;this.serial=0;}
+ begin(media,seconds){const id=++this.serial;this.pending={id,trackKey:media.trackKey,seconds:Math.min(media.duration||604800,Math.max(0,seconds)),at:this.now(),playing:media.playing,accepted:false};return id;}
+ settle(id,ok){if(this.pending?.id!==id)return;if(!ok)this.pending=null;else this.pending.accepted=true;}
+ accept(previous,patch){const p=this.pending;if(!p)return patch;
+  if(patch.active===false||patch.available===false||patch.trackKey!==undefined&&patch.trackKey!==p.trackKey){this.pending=null;return patch;}
+  if(typeof patch.playing==='boolean'&&patch.playing!==p.playing){p.seconds=this.position(previous);p.at=this.now();p.playing=patch.playing;}
+  if(Number.isFinite(patch.position)){
+   const expected=this.position(previous),close=Math.abs(patch.position-expected)<=1.5;
+   if(this.now()-p.at>2500||close&&p.accepted){this.pending=null;return patch;}
+   const next={...patch};delete next.position;return next;
+  }return patch;
+ }
+ position(media){const p=this.pending;if(p&&p.trackKey===media.trackKey&&this.now()-p.at<2500)return Math.min(media.duration||604800,p.seconds+(p.playing?(this.now()-p.at)/1000:0));if(p)this.pending=null;return null;}
+ reset(){this.pending=null;}
+}
+
+// Shared phrase list for the renderer and main process.
+(function(root){
+ const groups = [
+  {
+    "action": "pause",
+    "command": "пауза",
+    "description": "Поставить музыку на паузу",
+    "aliases": [
+      "пауза",
+      "поставь на паузу",
+      "поставить на паузу",
+      "приостанови музыку",
+      "приостановить музыку",
+      "останови музыку",
+      "остановить музыку",
+      "пауза музыки"
+    ]
+  },
+  {
+    "action": "play",
+    "command": "продолжить",
+    "description": "Возобновить воспроизведение музыки",
+    "aliases": [
+      "продолжить",
+      "продолжи",
+      "воспроизвести",
+      "воспроизведи",
+      "продолжи музыку",
+      "продолжить музыку",
+      "возобнови музыку",
+      "возобновить музыку",
+      "включи музыку",
+      "включить музыку",
+      "играй"
+    ]
+  },
+  {
+    "action": "next",
+    "command": "следующий",
+    "description": "Следующий трек",
+    "aliases": [
+      "следующий",
+      "след",
+      "следующий трек",
+      "следующая песня",
+      "переключи трек",
+      "переключи песню",
+      "включи следующий трек",
+      "включи следующую песню",
+      "трек вперед"
+    ]
+  },
+  {
+    "action": "previous",
+    "command": "предыдущий",
+    "description": "Предыдущий трек",
+    "aliases": [
+      "предыдущий",
+      "предыдущ",
+      "предыдущий трек",
+      "предыдущая песня",
+      "прошлый трек",
+      "прошлая песня",
+      "включи предыдущий трек",
+      "включи предыдущую песню",
+      "трек назад"
+    ]
+  },
+  {
+    "action": "louder",
+    "command": "громче",
+    "description": "Общая громкость +5%",
+    "aliases": [
+      "громче",
+      "сделай громче",
+      "погромче",
+      "увеличь громкость",
+      "увеличить громкость",
+      "прибавь громкость",
+      "прибавить громкость",
+      "добавь громкости",
+      "подними громкость"
+    ]
+  },
+  {
+    "action": "quieter",
+    "command": "тише",
+    "description": "Общая громкость −5%",
+    "aliases": [
+      "тише",
+      "сделай тише",
+      "потише",
+      "уменьши громкость",
+      "уменьшить громкость",
+      "убавь громкость",
+      "убавить громкость",
+      "убери громкость",
+      "снизь громкость"
+    ]
+  },
+  {
+    "action": "replay",
+    "command": "откати",
+    "description": "Сохранить последние секунды включённого мгновенного повтора",
+    "aliases": [
+      "откати",
+      "от кати",
+      "сохрани повтор",
+      "сохранить повтор",
+      "сохрани момент",
+      "сохранить момент",
+      "сохрани последние секунды",
+      "сохранить последние секунды",
+      "сделай повтор"
+    ]
+  },
+  {
+    "action": "record-start",
+    "command": "начни запись",
+    "description": "Начать запись экрана",
+    "aliases": [
+      "начни запись",
+      "начать запись",
+      "включи запись",
+      "включить запись",
+      "запусти запись",
+      "запустить запись",
+      "запиши экран",
+      "записать экран",
+      "начни запись экрана"
+    ]
+  },
+  {
+    "action": "record-stop",
+    "command": "закончи запись",
+    "description": "Остановить и сохранить запись",
+    "aliases": [
+      "закончи запись",
+      "закончить запись",
+      "останови запись",
+      "остановить запись",
+      "заверши запись",
+      "завершить запись",
+      "выключи запись",
+      "выключить запись",
+      "стоп запись",
+      "сохрани запись",
+      "сохранить запись"
+    ]
+  }
+];
+ const actions=Object.freeze(Object.fromEntries(groups.flatMap(group=>group.aliases.map(phrase=>[phrase,group.action]))));
+ const api={groups,actions};root.EclipseVoiceCommands=api;
+ if(typeof module==='object')module.exports=api;
+})(globalThis);
+
+
+
+
+
 
 
 
@@ -734,12 +1058,15 @@ let page='overview',expanded=false,tab='today',hoverTimer,leaveTimer,audioContex
 const app=document.querySelector('#app');
 if(isOverlay){document.documentElement.classList.add('overlay-document');document.body.classList.add('overlay-mode');}
 let seeking=false,mediaCommandSequence=0,settingsSequence=0;
+const seekState=new SeekState();
+const crosshairEditor=initCrosshairEditor(app,()=>state.settings,patch=>save(patch));
 let overlayShowTimer;
+let volumeFeedback=null,volumeFeedbackTimer,volumeFraction=0,lastVolumeWheel=0,volumeDelta=0,volumeRequest=false;
 let pendingToolPanel;
 let nativeVisible=true,clockTimer,progressTimer,lastBounds='';
 const pendingActions=new Map();
-const nav=[['overview','grid','Обзор'],['appearance','sliders','Внешний вид'],['music','music','Музыка'],['weather','sun','Погода'],['capture','record','Запись экрана'],['launcher','rocket','Быстрый запуск'],['screenshots','camera','Скриншоты'],['transfers','folder','Операции с файлами'],['shortcuts','keyboard','Горячие клавиши']];
-const titles={launcher:['Быстрый запуск','Ваши приложения — в одном нажатии.'],screenshots:['Скриншоты','Область, экран, буфер и ваши снимки.'],overview:['Обзор','Всё важное. На поверхности.'],appearance:['Внешний вид','Ваш остров. Ваши правила.'],music:['Музыка','Любимые треки — на расстоянии касания.'],weather:['Погода','Небольшой прогноз для больших планов.'],capture:['Запись экрана','Сохраняйте моменты. Возвращайтесь к ним.'],transfers:['Операции с файлами','Все действия — прямо на островке.'],shortcuts:['Горячие клавиши','Меньше движений. Больше удобства.'],about:['Об EclipseIsland','Маленький центр вашего внимания.']};
+const nav=[['overview','grid','Обзор'],['appearance','sliders','Внешний вид'],['music','music','Музыка'],['voice','volume','Голосовые команды'],['crosshair','target','Прицел'],['weather','sun','Погода'],['capture','record','Запись экрана'],['launcher','rocket','Быстрый запуск'],['screenshots','camera','Скриншоты'],['transfers','folder','Операции с файлами'],['shortcuts','keyboard','Горячие клавиши']];
+const titles={voice:['Голосовые команды','Управляйте островком голосом.'],crosshair:['Прицел','Нарисуйте свой. Играйте со своим.'],launcher:['Быстрый запуск','Ваши приложения — в одном нажатии.'],screenshots:['Скриншоты','Область, экран, буфер и ваши снимки.'],overview:['Обзор','Всё важное. На поверхности.'],appearance:['Внешний вид','Ваш остров. Ваши правила.'],music:['Музыка','Любимые треки — на расстоянии касания.'],weather:['Погода','Небольшой прогноз для больших планов.'],capture:['Запись экрана','Сохраняйте моменты. Возвращайтесь к ним.'],transfers:['Операции с файлами','Все действия — прямо на островке.'],shortcuts:['Горячие клавиши','Меньше движений. Больше удобства.'],about:['Об EclipseIsland','Маленький центр вашего внимания.']};
 
 function toast(text){
   clearTimeout(toastTimer);
@@ -751,7 +1078,10 @@ function setAttribute(el,key,value){const text=String(value);if(el.getAttribute(
 function setClass(el,key,value){if(el.classList.contains(key)!==!!value)el.classList.toggle(key,!!value);}
 // Original renderer-frame counter from the user-supplied build. Not game telemetry.
 function uiVisible(){return nativeVisible&&(!isOverlay||state.settings.enabled);}
+function compactLyricsVisible(){const l=state.lyrics;return uiVisible()&&state.settings.showMusic&&state.settings.showLyrics&&state.media.active&&l?.status==='ready'&&l.synced&&l.trackKey===state.media.trackKey&&!!document.querySelector('.compact-track');}
 function playerVisible(){return uiVisible()&&(!isOverlay&&page==='music'||expanded&&tab==='music');}
+function captureBusy(){return state.capture?.status==='recording'||state.replay?.status==='buffering';}
+function updateCapturePerformance(){const next=!!captureBusy();if(document.documentElement.classList.contains('capture-busy')!==next){document.documentElement.classList.toggle('capture-busy',next);syncUITimers();}}
 function syncUITimers(){
   clearTimeout(clockTimer);clearTimeout(progressTimer);clockTimer=progressTimer=undefined;
   const visible=uiVisible();document.documentElement.classList.toggle('ui-paused',!visible);
@@ -760,12 +1090,13 @@ function syncUITimers(){
   if(document.querySelector('.big-clock,.island-compact [data-clock],.island.expanded [data-clock]')){
     const tick=()=>{updateClocks();const delay=state.settings.showSeconds?1000-(Date.now()%1000):60000-(Date.now()%60000);clockTimer=setTimeout(tick,delay+8);};tick();
   }
-  if(state.media.playing&&playerVisible()){
-    const tick=()=>{updateProgress();progressTimer=setTimeout(tick,250);};tick();
+  if(state.media.playing&&(playerVisible()||compactLyricsVisible())){
+    const tick=()=>{updateProgress();progressTimer=setTimeout(tick,captureBusy()?500:250);};tick();
   }
 }
 function receiveSettings(value){
   const previous=state.settings;state.settings=syncIslandAccent({...DEFAULTS,...value});applySettings();
+  crosshairEditor.refresh();fitCompactText(true);if(previous.showLyrics!==state.settings.showLyrics){updateLyrics();syncUITimers();}
   if(previous.showMusic!==state.settings.showMusic||previous.showWeather!==state.settings.showWeather||previous.showDownloads!==state.settings.showDownloads)renderIsland();
   else{const mount=document.querySelector('.island-mount');if(mount)mount.style.opacity=isOverlay?'1':state.settings.enabled?'1':'.4';updateClocks();if(previous.scale!==state.settings.scale||previous.radius!==state.settings.radius)reportBoundsDuringTransition();}
 }
@@ -816,7 +1147,7 @@ function applyTheme(settings){
   updatePalettePreview(settings);
   requestAnimationFrame(()=>{if(expanded)updateIslandHeight();reportBoundsDuringTransition();});
 }
-function settingSuffix(key){return key==='gradientAngle'?'°':['scale','opacity','tint','glow','soundVolume','completionVolume','islandOpacity','borderOpacity','shadowStrength'].includes(key)?'%':' px';}
+function settingSuffix(key){return key==='crosshairScale'?'×':key==='gradientAngle'?'°':['scale','opacity','tint','glow','soundVolume','completionVolume','crosshairOpacity','islandOpacity','borderOpacity','shadowStrength'].includes(key)?'%':' px';}
 // Keep the rounded shell inside the native viewport at every scale.
 function updateIslandLimits(){
   if(!isOverlay)return;
@@ -824,7 +1155,7 @@ function updateIslandLimits(){
   document.documentElement.style.setProperty('--island-max-height',`${Math.max(1,(window.innerHeight-24)/scale)}px`);
   document.documentElement.style.setProperty('--island-max-width',`${Math.max(1,(window.innerWidth-8)/scale)}px`);
 }
-window.addEventListener('resize',()=>{updateIslandLimits();reportBoundsDuringTransition();});
+window.addEventListener('resize',()=>{updateIslandLimits();fitCompactText(true);reportBoundsDuringTransition();});
 function applySettings(){
   const s=state.settings;applyTheme(s);
   document.documentElement.classList.toggle('reduced-motion',s.reducedMotion);
@@ -838,7 +1169,7 @@ function applySettings(){
   document.querySelectorAll('[data-renderer-preset]').forEach(el=>el.classList.toggle('selected',el.dataset.rendererPreset===s.uiRenderer&&s.uiRenderer===s.islandRenderer&&s.uiRenderer===s.loaderRenderer));
   document.querySelectorAll('[data-all-renderer]').forEach(el=>el.value=s.uiRenderer===s.islandRenderer&&s.uiRenderer===s.loaderRenderer?s.uiRenderer:'mixed');
   document.querySelectorAll('[data-enabled-status]').forEach(el=>el.innerHTML=`<i class="status-dot ${s.enabled?'':'off'}"></i>${s.enabled?'Остров активен':'Остров скрыт'}`);
-  updateStartupStatus();syncControls();
+  updateStartupStatus();updateVoiceStatus();syncControls();
   try{const data=JSON.stringify(s);if(localStorage.getItem('island-theme')!==data)localStorage.setItem('island-theme',data);}catch{}
 }
 try{const remembered=JSON.parse(localStorage.getItem('island-theme')||'null');if(remembered)applyTheme({...DEFAULTS,...remembered});}catch{}
@@ -921,7 +1252,7 @@ function appearance(){return `${preview()}
   ${sectionTitle('ПОВЕДЕНИЕ','Детали имеют значение')}<section class="settings-card">${toggleRow('hoverExpand','Раскрывать при наведении','Остров плавно открывается вслед за курсором','spark')}${toggleRow('showSeconds','Показывать секунды','Чуть больше точности в вашем дне','clock')}${toggleRow('hour12','12-часовой формат','Время в формате AM / PM','clock')}${toggleRow('reducedMotion','Уменьшить движение','Спокойные переходы без пружинных анимаций','layers')}${toggleRow('sounds','Звуки интерфейса','Нежные отклики на переключения и действия','volume')}${rangeRow('soundVolume','Громкость откликов','От едва слышных до заметных',0,100,'volume')}</section>
   `;}
 
-function musicControls(large=false){const m=state.media;const active=m.active;return `<div class="player ${large?'large-player':''}"><div class="player-heading"><div data-artwork class="album-art ${m.playing?'playing':''}"><div class="vinyl"></div>${icon('music')}</div><div class="track-copy"><strong data-track-title>${esc(active?m.title||'Без названия':'Пока тихо')}</strong><span data-track-artist>${esc(active?m.artist||'Неизвестный исполнитель':'Включите музыку в любимом плеере')}</span><span class="player-source" data-player-label>${active?esc(sourceLabel(m.source)):'Windows Media Session'}</span></div><span class="equalizer" data-equalizer><i></i><i></i><i></i><i></i></span></div><div class="track-progress"><input type="range" class="seek" min="0" max="${m.duration||1}" step="1" value="${m.position||0}" data-seek aria-label="Позиция воспроизведения" ${!m.canSeek?'disabled':''}><div><span data-position>${trackTime(m.position)}</span><span data-duration>${trackTime(m.duration)}</span></div></div><div class="transport"><button class="icon-button" data-media="previous" aria-label="Предыдущий трек" ${!m.canPrevious?'disabled':''}>${icon('previous')}</button><button class="play-button" data-media="toggle" aria-label="${m.playing?'Пауза':'Воспроизвести'}" ${!m.canToggle?'disabled':''}>${icon(m.playing?'pause':'play')}</button><button class="icon-button" data-media="next" aria-label="Следующий трек" ${!m.canNext?'disabled':''}>${icon('next')}</button></div></div>`;}
+function musicControls(large=false){const m=state.media;const active=m.active;return `<div class="player ${large?'large-player':''}"><div class="player-heading"><div data-artwork class="album-art ${m.playing?'playing':''}"><div class="vinyl"></div>${icon('music')}</div><div class="track-copy"><strong data-track-title>${esc(active?m.title||'Без названия':'Пока тихо')}</strong><span data-track-artist>${esc(active?m.artist||'Неизвестный исполнитель':'Включите музыку в любимом плеере')}</span><span class="player-source" data-player-label>${active?esc(sourceLabel(m.source)):'Windows Media Session'}</span></div><span class="equalizer" data-equalizer><i></i><i></i><i></i><i></i></span></div><div class="track-progress"><input type="range" class="seek" min="0" max="${m.duration||1}" step="1" value="${m.position||0}" data-seek aria-label="Позиция воспроизведения" ${!m.canSeek?'disabled':''}><div><span data-position>${trackTime(m.position)}</span><span data-duration>${trackTime(m.duration)}</span></div></div><div class="transport"><button class="icon-button" data-media="previous" aria-label="Предыдущий трек" ${!m.canPrevious?'disabled':''}>${icon('previous')}</button><button class="play-button" data-media="toggle" aria-label="${m.playing?'Пауза':'Воспроизвести'}" ${!m.canToggle?'disabled':''}>${icon(m.playing?'pause':'play')}</button><button class="icon-button" data-media="next" aria-label="Следующий трек" ${!m.canNext?'disabled':''}>${icon('next')}</button></div>${lyricsStatusMarkup()}</div>`;}
 function captureConfig(){return {quality:'auto',replayQuality:'auto',height:1080,fps:60,bitrate:16,codec:'auto',noiseSuppression:true,echoCancellation:true,autoGainControl:false,systemAudio:true,microphone:false,systemVolume:100,micVolume:100,audioBitrate:192,countdown:3,maxMinutes:0,maxSizeMB:0,excludeIsland:true,hideSettings:true,showRecording:true,hotkey:'Alt+F9',panelHotkey:'Alt+Z',source:'',folder:'',replayEnabled:false,replaySeconds:30,replayHeight:720,replayFPS:30,replayBitrate:6,replayMaxMB:256,replayHotkey:'Alt+F10',replayMicrophone:false,replayNoiseSuppression:true,replayEchoCancellation:true,replayAutoGainControl:false,replayMicHighPass:false,replayMicCompressor:false,replaySystemAudio:true,replaySystemVolume:100,replayMicVolume:100,replayAudioBitrate:192,...(state.capture?.settings||{})};}
 function recordingLabel(){return ({idle:'Готово к записи',starting:'Подключаем экран…',countdown:'Начало через '+(state.capture?.remaining||0),recording:'Идёт запись',paused:'Запись на паузе',stopping:'Сохраняем видео…',exporting:'Готовим MP4…',error:'Запись остановлена'})[state.capture?.status||'idle']||'Готово к записи';}
 function recordingBusy(){return !!state.capture?.active||['starting','countdown','stopping','exporting'].includes(state.capture?.status);}
@@ -954,8 +1285,8 @@ function updateCaptureDOM(){
  document.querySelectorAll('[data-capture-value]').forEach(el=>{const key=el.dataset.captureValue;setText(el,c[key]+(['bitrate','replayBitrate'].includes(key)?' Мбит/с':' %'));});
  document.querySelectorAll('[data-recordings-list]').forEach(el=>{const key=JSON.stringify((state.capture?.recent||[]).map(x=>x.id));if(el.dataset.ids!==key){el.dataset.ids=key;el.innerHTML=recordingsList(el.closest('.island')?3:24);}});
 }
-function replaySettings(){return `${sectionTitle('НЕ УПУСТИТЕ МОМЕНТ','Мгновенный повтор')}<section class="settings-card">${captureToggle('replayEnabled','Включить мгновенный повтор','Фоновая запись последних секунд. По умолчанию выключена')}${captureSelect('replaySeconds','Длина повтора','Сколько последних секунд сохранить',[[15,'15 секунд'],[30,'30 секунд'],[60,'1 минута'],[120,'2 минуты'],[180,'3 минуты'],[300,'5 минут'],[600,'10 минут']])}${captureSelect('replayHeight','Разрешение повтора','720p снижает нагрузку',[[720,'720p · экономно'],[1080,'1080p Full HD'],[1440,'1440p 2K']])}${captureSelect('replayFPS','FPS повтора','30 FPS для минимальной нагрузки',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS']])}${captureSelect('replayQuality','Качество повтора','Автоматический битрейт для выбранного разрешения и FPS',[['auto','Автоматически'],['manual','Вручную']])}${captureRange('replayBitrate','Ручной битрейт повтора',2,40,'Мбит/с')}${captureSelect('replayMaxMB','Лимит буфера на диске','Без лимита размера буфер ограничивается только выбранной длительностью',[[0,'Без лимита размера'],[128,'128 МБ'],[256,'256 МБ'],[512,'512 МБ'],[1024,'1 ГБ'],[2048,'2 ГБ'],[4096,'4 ГБ']])}${captureToggle('replaySystemAudio','Звук компьютера в повторе','Отдельная настройка для мгновенного повтора')}${captureRange('replaySystemVolume','Громкость компьютера в повторе',0,100,'%')}${captureToggle('replayMicrophone','Микрофон в повторе','Добавлять голос к фоновому захвату')}${captureToggle('replayNoiseSuppression','Шумоподавление микрофона','Уменьшать постоянный фоновый шум')}${captureToggle('replayEchoCancellation','Подавление эха','Убирать звук динамиков, попадающий в микрофон')}${captureToggle('replayAutoGainControl','Автогромкость голоса','Выравнивать уровень микрофона')}${captureToggle('replayMicHighPass','Убирать низкий гул','Фильтр микрофона ниже 80 Гц')}${captureToggle('replayMicCompressor','Сглаживать громкие пики','Компрессор голоса после усиления')}${captureRange('replayMicVolume','Усиление микрофона в повторе',0,200,'%')}${captureSelect('replayAudioBitrate','Качество звука повтора','Битрейт звуковой дорожки',[[128,'128 кбит/с'],[192,'192 кбит/с'],[256,'256 кбит/с'],[320,'320 кбит/с']])}${captureSelect('replayHotkey','Сохранить повтор','Работает из других приложений',[['Alt+F10','Alt + F10'],['Control+Alt+F10','Ctrl + Alt + F10'],['Control+Shift+F10','Ctrl + Shift + F10']])}<div class="recording-folder"><span data-replay-status></span><button class="button" data-capture-action="replay-save">${icon('record')} Сохранить повтор</button></div></section><div class="info-box">${icon('info')}<p>Повтор требует фонового захвата. Экономный профиль — 720p / 30 FPS. Буфер хранится на диске, старые фрагменты удаляются. Обычная запись временно приостанавливает повтор. Настройки звука повтора независимы от обычной записи. Изменение параметров перезапускает буфер; сохранённые видео остаются в папке.</p></div>`;}
-function updateReplayDOM(){const r=state.replay||{},labels={off:'Выключен',starting:'Подключаем экран…',buffering:'Повтор включён',suspended:'Пауза на время обычной записи',error:'Повтор остановлен'};document.querySelectorAll('[data-replay-status]').forEach(el=>setText(el,r.error||((labels[r.status]||'Выключен')+(r.status==='buffering'?' · '+Math.floor(r.bufferSeconds||0)+' сек в буфере':'')+((r.warnings||[]).length?' · '+r.warnings.join(' · '):'')+(r.saving?' · Сохранение '+(r.saveProgress||0)+'%':''))));document.querySelectorAll('[data-capture-action="replay-save"]').forEach(el=>el.disabled=r.status!=='buffering'||r.saving);document.querySelectorAll('[data-replay-save-label]').forEach(el=>setText(el,r.saving?'Сохранение '+Math.round(r.saveProgress||0)+'%':'Сохранить повтор'));document.querySelectorAll('[data-replay-save-info]').forEach(el=>setText(el,r.status==='buffering'?trackTime(r.bufferSeconds||0)+' · '+captureConfig().replayHotkey.replaceAll('+',' + '):'Включите повтор в настройках'));}
+function replaySettings(){return `${sectionTitle('НЕ УПУСТИТЕ МОМЕНТ','Мгновенный повтор')}<div class="info-box" data-replay-recovery ${state.replay?.recoveryAvailable?'':'hidden'}>${icon('info')}<p>Сохранены исходные фрагменты незавершённого повтора.</p><button class="text-button" data-capture-action="replay-retry" ${state.replay?.saving?'disabled':''}>Повторить сохранение</button></div><section class="settings-card">${captureToggle('replayEnabled','Включить мгновенный повтор','Фоновая запись последних секунд. По умолчанию выключена')}${captureSelect('replaySeconds','Длина повтора','Сколько последних секунд сохранить',[[15,'15 секунд'],[30,'30 секунд'],[60,'1 минута'],[120,'2 минуты'],[180,'3 минуты'],[300,'5 минут'],[600,'10 минут']])}${captureSelect('replayHeight','Разрешение повтора','720p снижает нагрузку',[[720,'720p · экономно'],[1080,'1080p Full HD'],[1440,'1440p 2K']])}${captureSelect('replayFPS','FPS повтора','30 FPS для минимальной нагрузки',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS']])}${captureSelect('replayQuality','Качество повтора','Автоматический битрейт для выбранного разрешения и FPS',[['auto','Автоматически'],['manual','Вручную']])}${captureRange('replayBitrate','Ручной битрейт повтора',2,40,'Мбит/с')}${captureSelect('replayMaxMB','Лимит буфера на диске','Без лимита размера буфер ограничивается только выбранной длительностью',[[0,'Без лимита размера'],[128,'128 МБ'],[256,'256 МБ'],[512,'512 МБ'],[1024,'1 ГБ'],[2048,'2 ГБ'],[4096,'4 ГБ']])}${captureToggle('replaySystemAudio','Звук компьютера в повторе','Отдельная настройка для мгновенного повтора')}${captureRange('replaySystemVolume','Громкость компьютера в повторе',0,100,'%')}${captureToggle('replayMicrophone','Микрофон в повторе','Добавлять голос к фоновому захвату')}${captureToggle('replayNoiseSuppression','Шумоподавление микрофона','Уменьшать постоянный фоновый шум')}${captureToggle('replayEchoCancellation','Подавление эха','Убирать звук динамиков, попадающий в микрофон')}${captureToggle('replayAutoGainControl','Автогромкость голоса','Выравнивать уровень микрофона')}${captureToggle('replayMicHighPass','Убирать низкий гул','Фильтр микрофона ниже 80 Гц')}${captureToggle('replayMicCompressor','Сглаживать громкие пики','Компрессор голоса после усиления')}${captureRange('replayMicVolume','Усиление микрофона в повторе',0,200,'%')}${captureSelect('replayAudioBitrate','Качество звука повтора','Битрейт звуковой дорожки',[[128,'128 кбит/с'],[192,'192 кбит/с'],[256,'256 кбит/с'],[320,'320 кбит/с']])}${captureSelect('replayHotkey','Сохранить повтор','Работает из других приложений',[['Alt+F10','Alt + F10'],['Control+Alt+F10','Ctrl + Alt + F10'],['Control+Shift+F10','Ctrl + Shift + F10']])}<div class="recording-folder"><span data-replay-status></span><button class="button" data-capture-action="replay-save">${icon('record')} Сохранить повтор</button></div></section><div class="info-box">${icon('info')}<p>Повтор требует фонового захвата. Экономный профиль — 720p / 30 FPS. Буфер хранится на диске, старые фрагменты удаляются. Обычная запись временно приостанавливает повтор. Настройки звука повтора независимы от обычной записи. Изменение параметров перезапускает буфер; сохранённые видео остаются в папке.</p></div>`;}
+function updateReplayDOM(){document.querySelectorAll('[data-replay-recovery]').forEach(el=>el.hidden=!state.replay?.recoveryAvailable);document.querySelectorAll('[data-capture-action="replay-retry"]').forEach(el=>el.disabled=!!state.replay?.saving);const r=state.replay||{},labels={off:'Выключен',starting:'Подключаем экран…',buffering:'Повтор включён',suspended:'Пауза на время обычной записи',error:'Повтор остановлен'};document.querySelectorAll('[data-replay-status]').forEach(el=>setText(el,r.error||((labels[r.status]||'Выключен')+(r.status==='buffering'?' · '+Math.floor(r.bufferSeconds||0)+' сек в буфере':'')+((r.warnings||[]).length?' · '+r.warnings.join(' · '):'')+(r.saving?' · Сохранение '+(r.saveProgress||0)+'%':''))));document.querySelectorAll('[data-capture-action="replay-save"]').forEach(el=>el.disabled=r.status!=='buffering'||r.saving);document.querySelectorAll('[data-replay-save-label]').forEach(el=>setText(el,r.saving?'Сохранение '+Math.round(r.saveProgress||0)+'%':'Сохранить повтор'));document.querySelectorAll('[data-replay-save-info]').forEach(el=>setText(el,r.status==='buffering'?trackTime(r.bufferSeconds||0)+' · '+captureConfig().replayHotkey.replaceAll('+',' + '):'Включите повтор в настройках'));}
 function capturePanel(){return `<div class="island-capture"><div class="mini-record-state"><span class="record-dot ${recordingBusy()?'active':''}"></span><strong data-record-status>${recordingLabel()}</strong><span data-record-elapsed>${trackTime(state.capture?.elapsed)}</span></div><div data-capture-buttons>${captureButtons()}</div><button class="replay-save-primary" data-capture-action="replay-save">${icon('previous')}<strong data-replay-save-label>Сохранить повтор</strong><span data-replay-save-info></span></button><div class="mini-recordings" data-recordings-list>${recordingsList(3)}</div><div class="capture-panel-footer"><button class="text-button" data-capture-settings>Настройки записи</button><button class="text-button" data-capture-action="folder">${icon('folder')} Папка</button></div></div>`;}
 function openToolPanel(panel){if(!document.querySelector(isOverlay?'.island':'.app-shell')){pendingToolPanel=panel;return;}if(isOverlay){tab=panel==='screenshots'?'screenshots':'launcher';expanded=true;renderIsland();}else{navigate(panel==='screenshots'?'screenshots':'launcher');if(panel==='launcher-processes')openProcessPicker();}}
 function toolsState(){return state.tools||{entries:[],recent:[],settings:{copy:true,folder:''},busy:false};}
@@ -1035,21 +1366,27 @@ function updateActivities(){
  updateCaptureDOM();
 }
 
-function musicPage(){return `<div class="feature-banner"><div class="feature-icon">${icon('headphones')}</div><div><span class="eyebrow">ВАШ ЛИЧНЫЙ САУНДТРЕК</span><h2>Музыка всегда рядом.</h2><p>Переключайте треки, ставьте на паузу<br>и возвращайтесь к любимым моментам.</p></div><div class="banner-wave">${Array.from({length:17},(_,i)=>`<i style="--h:${18+Math.sin(i*.9)**2*58}px;--d:${i*.07}s"></i>`).join('')}</div></div><section class="settings-card music-detail">${musicControls(true)}</section>${sectionTitle('БЕЗ ЛИШНИХ ДВИЖЕНИЙ','Управление музыкой')}<section class="settings-card">${mediaSourceRow()}${toggleRow('showMusic','Музыка в острове','Название трека и управление воспроизведением','music')}</section><div class="info-box">${icon('info')}<p>EclipseIsland подключается к системной медиасессии Windows. Возможности зависят от плеера: некоторые приложения не передают длительность трека или не поддерживают перемотку.</p></div>`;}
+let voiceInputs={items:[],loaded:false,loading:false,error:null};
+function voiceInputChoice(){const selected=state.settings.voiceMicrophone||'default',items=[['default','Системный по умолчанию'],...voiceInputs.items.map(item=>[item.id,item.name])];if(!items.some(item=>item[0]===selected))items.push([selected,'Выбранный микрофон · недоступен']);return choice('voiceMicrophone','Микрофон для голосовых команд',items,selected);}
+function updateVoiceInputs(){const host=document.querySelector('[data-voice-input-choice]');if(host){host.innerHTML=voiceInputChoice();syncControls();}document.querySelectorAll('[data-voice-input-error]').forEach(el=>setText(el,voiceInputs.error||(!voiceInputs.loading&&voiceInputs.loaded&&!voiceInputs.items.length?'Микрофоны не найдены. Подключите устройство и обновите список.':'')));document.querySelectorAll('[data-voice-input-refresh]').forEach(el=>{el.disabled=voiceInputs.loading;setText(el,voiceInputs.loading?'Обновляем…':'Обновить список');});}
+async function loadVoiceInputs(refresh=false){if(isOverlay||voiceInputs.loading||voiceInputs.loaded&&!refresh)return;voiceInputs.loading=true;updateVoiceInputs();try{const result=await api.voiceDevices?.(refresh);voiceInputs.items=result?.ok&&Array.isArray(result.items)?result.items:[];voiceInputs.error=result?.error||null;voiceInputs.loaded=true;}catch{voiceInputs.error='Не удалось получить список микрофонов. Попробуйте ещё раз.';}finally{voiceInputs.loading=false;if(page==='voice')updateVoiceInputs();}}
+function voicePage(){return `${sectionTitle('ГОЛОС','Скажите «Эклипс» и команду.')}<section class="settings-card"><div class="setting-row"><span class="setting-icon">${icon('volume')}</span><span class="setting-copy"><strong>Голосовые команды</strong><small>Микрофон и распознавание включаются только при выборе «Да»</small></span>${choice('voiceEnabled','Включить голосовые команды',[[false,'Нет'],[true,'Да']],state.settings.voiceEnabled)}</div><div class="setting-row"><span class="setting-icon">${icon('volume')}</span><span class="setting-copy"><strong>Микрофон</strong><small>Выбор сохраняется. Смена устройства перезапускает распознавание</small></span><div data-voice-input-choice>${voiceInputChoice()}</div></div><div class="voice-input-tools"><span data-voice-input-error role="status">${esc(voiceInputs.error||'')}</span><button class="text-button" data-voice-input-refresh>Обновить список</button></div><div class="voice-input-monitor" data-voice-input-monitor hidden><div class="voice-input-meter" data-voice-input-meter role="progressbar" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span data-voice-input-signal></span><small data-voice-input-active></small><span class="voice-recognition" data-voice-recognition role="status"></span></div><div class="voice-state"><span data-voice-status role="status"></span><button class="text-button" data-voice-retry>Повторить подключение</button></div></section><section class="settings-card voice-commands">${globalThis.EclipseVoiceCommands.groups.map(group=>`<div class="setting-row"><span class="setting-copy"><strong>«Эклипс, ${esc(group.command)}»</strong><small>${esc(group.description)}</small><small>Также после «Эклипс»: ${group.aliases.filter(phrase=>phrase!==group.command).map(phrase=>'«'+esc(phrase)+'»').join(', ')}</small></span></div>`).join('')}</section><div class="info-box">${icon('info')}<p>Перед каждой командой говорите «Эклипс»: например, «Эклипс, продолжить». Обращение и команда — одна фраза с короткой паузой. Без обращения команды не выполняются. Русская модель включена в полный установщик и архив. При первом включении она подготавливается локально. В неполном проекте потребуется загрузка около 60 МБ. Дальше распознавание работает локально: звук не отправляется на сервер и не записывается в файл. При «Нет» процесс распознавания завершается. Для «Откати» заранее включите мгновенный повтор в настройках записи. Тихая речь автоматически усиливается для распознавания. Говорите команду целиком, затем сделайте короткую паузу. Если индикатор сигнала не двигается, проверьте выбор микрофона, его громкость и доступ к микрофону в Windows. Микрофон может слышать команды из динамиков; с наушниками меньше случайных срабатываний.</p></div>`;}
+function updateVoiceStatus(){const value=state.voice||{},status=state.settings.voiceEnabled?value.status:'off';document.querySelectorAll('[data-voice-input-monitor]').forEach(el=>el.hidden=status!=='listening');document.querySelectorAll('[data-voice-input-meter]').forEach(el=>{const level=Number.isFinite(value.level)?Math.max(0,Math.min(100,value.level)):0;el.style.setProperty('--voice-input-level',level+'%');setAttribute(el,'aria-valuenow',level);});document.querySelectorAll('[data-voice-input-signal]').forEach(el=>setText(el,value.signal?'Сигнал есть':'Сигнал не обнаружен'));document.querySelectorAll('[data-voice-input-active]').forEach(el=>setText(el,(value.microphone||'')+(value.gain>1.1?' · автоусиление ×'+Number(value.gain).toFixed(1):'')));document.querySelectorAll('[data-voice-recognition]').forEach(el=>{const labels={recognized:'Распознано',executed:'Команда отправлена',uncertain:({wake:'Не разобрал обращение «Эклипс»',command:'Не разобрал действие после «Эклипс»',verification:'Не удалось подтвердить команду'})[value.recognitionReason]||'Неуверенно распознано',unrecognized:'Не распознал команду — повторите после короткой паузы','action-error':'Не удалось выполнить команду'};setText(el,(labels[value.recognition]||'Скажите «Эклипс» и команду')+(value.heardCommand?' · «'+value.heardCommand+'»':''));});const labels={off:'Выключено · микрофон не используется',preparing:'Подготовка распознавания…',downloading:'Загрузка русской модели…',loading:'Загружаем модель…',listening:'Слушаю команды',error:'Распознавание недоступно'};document.querySelectorAll('[data-voice-status]').forEach(el=>setText(el,value.error&&status!=='off'?value.error:(labels[status]||'Подготовка…')+(Number.isFinite(value.progress)&&status==='downloading'?' '+value.progress+'%':'')+(status==='listening'&&value.lastCommand?' · «'+value.lastCommand+'»':'')+(status==='listening'&&value.actionError?' · '+value.actionError:'')));document.querySelectorAll('[data-voice-retry]').forEach(el=>{el.hidden=!state.settings.voiceEnabled||status==='off'||status==='listening';setText(el,status==='error'?'Повторить подключение':'Начать заново');});}
+function musicPage(){return `<div class="feature-banner"><div class="feature-icon">${icon('headphones')}</div><div><span class="eyebrow">ВАШ ЛИЧНЫЙ САУНДТРЕК</span><h2>Музыка всегда рядом.</h2><p>Переключайте треки, ставьте на паузу<br>и возвращайтесь к любимым моментам.</p></div><div class="banner-wave">${Array.from({length:17},(_,i)=>`<i style="--h:${18+Math.sin(i*.9)**2*58}px;--d:${i*.07}s"></i>`).join('')}</div></div><section class="settings-card music-detail">${musicControls(true)}</section>${sectionTitle('БЕЗ ЛИШНИХ ДВИЖЕНИЙ','Управление музыкой')}<section class="settings-card">${mediaSourceRow()}${toggleRow('showMusic','Музыка в острове','Название трека и управление воспроизведением','music')}${toggleRow('showLyrics','Текст песни','Одна строка вместо названия трека в островке, если доступны тайминги. Источник — LRCLIB.','music')}</section><div class="info-box">${icon('info')}<p>EclipseIsland подключается к системной медиасессии Windows. Возможности зависят от плеера: некоторые приложения не передают длительность трека или не поддерживают перемотку.</p></div>`;}
 function weatherPage(){return `<div class="weather-detail" data-weather-detail></div>${sectionTitle('БЛИЖЕ К ДОМУ','Ваш город')}<section class="settings-card city-card"><label class="search-field">${icon('search')}<input id="city-search" placeholder="Начните вводить город…" autocomplete="off" aria-label="Поиск города"><span class="search-shortcut">⌕</span></label><div id="city-results" aria-live="polite"></div><div class="selected-city">${icon('pin')}<div><strong data-city-label>${esc(state.settings.city?.name||'Город ещё не выбран')}</strong><small>${esc(state.settings.city?.country||'Местоположение выбираете только вы')}</small></div><button class="icon-button" data-refresh-weather aria-label="Обновить погоду">${icon('refresh')}</button></div></section><section class="settings-card weather-toggle">${toggleRow('showWeather','Погода в острове','Температура и небо за окном — одним взглядом','sun')}</section><div class="weather-credit">Данные <span data-weather-provider>Автовыбор источника</span> · Обновление каждые 15 минут · Города РФ: <a href="https://github.com/hflabs/city" target="_blank" rel="noreferrer">HFLabs / DaData</a></div>`;}
 function shortcutsPage(){const browser=state.platform==='browser';return `<div class="feature-banner"><div class="feature-icon">${icon('keyboard')}</div><div><span class="eyebrow">ПРИВЫЧНО. МГНОВЕННО.</span><h2>Всё под рукой.</h2><p>Пара клавиш — и вы уже там,<br>где нужно.</p></div></div><section class="settings-card shortcuts-card">${[['Раскрыть или свернуть остров','Не отвлекаясь от текущего приложения',['Ctrl','Alt','Space'],state.shortcuts.expand],['Показать или скрыть остров','Освободите экран одним движением',['Ctrl','Alt','I'],state.shortcuts.visibility],['Быстрый запуск','Открыть вкладку с приложениями и папками',['Ctrl','Alt','L'],state.shortcuts.launcher],['Скриншот области','Выделить область на мониторе под курсором',['Ctrl','Alt','S'],state.shortcuts.screenshotArea],['Скриншот экрана','Сохранить монитор под курсором',['Ctrl','Alt','P'],state.shortcuts.screenshotScreen],['Предыдущий трек','Переключить музыку назад',['Ctrl','Alt','←'],state.shortcuts.mediaPrevious],['Следующий трек','Переключить музыку вперёд',['Ctrl','Alt','→'],state.shortcuts.mediaNext],['Пауза / воспроизведение','Остановить или продолжить текущий трек',['Ctrl','Alt','↓'],state.shortcuts.mediaPause],['Свернуть раскрытый остров','Когда нужное уже под рукой',['Esc'],true]].map(([title,desc,keys,ok])=>`<div class="setting-row"><span class="setting-copy"><strong>${title}</strong><small>${desc}${!ok&&!browser?' · Сочетание занято другим приложением':''}</small></span><div class="key-combo">${keys.map(k=>`<kbd>${k}</kbd>`).join('<span>+</span>')}</div></div>`).join('')}</section><div class="info-box">${icon('info')}<p>${browser?'Глобальные горячие клавиши работают в настольном приложении Windows.':'Сочетания Ctrl + Alt работают глобально. Esc сворачивает остров, когда его окно получает нажатие. Если игра перехватывает клавиши, используйте значок EclipseIsland в трее.'}</p></div><div class="gesture-card"><span class="gesture-icon">${icon('spark')}</span><h3>Можно и без клавиатуры</h3><p>Наведите курсор или нажмите на остров,<br>чтобы открыть больше возможностей.</p></div>`;}
-function aboutPage(){return `<div class="about-card"><div class="about-logo" aria-hidden="true">${icon('spark')}</div><h2>EclipseIsland<span class="version">${esc(state.version||'1.0.8')}</span></h2><p>Чуть меньше шума.<br>Чуть больше вашего.</p><span class="tag">Windows 10 / 11</span></div><section class="settings-card">${toggleRow('enabled','Показывать остров','Всегда рядом, когда нужен','layers')}</section><div class="info-box">${icon('info')}<p>Для игр используйте оконный режим без рамки. В эксклюзивном полноэкранном режиме оверлей может быть скрыт. EclipseIsland использует обычное окно Windows и не внедряется в процессы игр.</p></div><button class="button danger" data-quit>${icon('power')} Выйти из EclipseIsland</button>`;}
+function aboutPage(){return `<div class="about-card"><div class="about-logo" aria-hidden="true">${icon('spark')}</div><h2>EclipseIsland<span class="version">${esc(state.version||'1.1.2')}</span></h2><p>Чуть меньше шума.<br>Чуть больше вашего.</p><span class="tag">Windows 10 / 11</span></div><section class="settings-card">${toggleRow('enabled','Показывать остров','Всегда рядом, когда нужен','layers')}</section><div class="info-box">${icon('info')}<p>Для игр используйте оконный режим без рамки. В эксклюзивном полноэкранном режиме оверлей может быть скрыт. EclipseIsland использует обычное окно Windows и не внедряется в процессы игр.</p></div><button class="button danger" data-quit>${icon('power')} Выйти из EclipseIsland</button>`;}
 function renderShell(){
   if(isOverlay){document.body.classList.add('overlay-mode');app.innerHTML='<main class="overlay-root"><div class="island-mount"></div></main>';return;}
-  app.innerHTML=`<div class="app-shell"><aside class="sidebar"><div class="brand"><span class="brand-logo" aria-hidden="true">${icon('spark')}</span><span>EclipseIsland</span></div><div class="sidebar-section-label">ВАШЕ ПРОСТРАНСТВО</div><nav>${nav.map(([id,ico,label])=>`<button class="nav-item ${id===page?'active':''}" data-nav="${id}">${icon(ico)}<span>${label}</span>${id==='overview'?'<span class="nav-dot"></span>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="sidebar-tip"><span class="tip-graphic brand-logo-mini">${icon('spark')}</span><strong>Всегда рядом.<br>Никогда не мешает.</strong><p>Маленький остров<br>в большом мире.</p></div><button class="nav-item" data-nav="about">${icon('info')}<span>Об EclipseIsland</span><span class="sidebar-version">v${esc(state.version||'1.0.8')}</span></button></div></aside><div class="workspace"><div class="window-bar"><span>${icon('spark')} ECLIPSEISLAND / НАСТРОЙКИ</span><div class="window-actions"><button data-minimize aria-label="Свернуть окно">${icon('minus')}</button><button data-close aria-label="Скрыть настройки">${icon('close')}</button></div></div><main class="content-scroll"><header class="page-header"><div><div class="breadcrumb">ЛИЧНОЕ ПРОСТРАНСТВО <span>/</span> <span id="breadcrumb-page">Обзор</span></div><h1 id="page-title">Обзор</h1><p id="page-subtitle">Всё важное. На поверхности.</p></div><span class="status-badge" data-enabled-status></span></header><div id="page-content"></div><footer class="page-footer"><span><span class="footer-brand">${icon('spark')} EclipseIsland</span> Немного спокойствия на вашем экране.</span><span class="save-status">${icon('check')} Сохраняется автоматически</span></footer></main></div></div>`;
+  app.innerHTML=`<div class="app-shell"><aside class="sidebar"><div class="brand"><span class="brand-logo" aria-hidden="true">${icon('spark')}</span><span>EclipseIsland</span></div><div class="sidebar-section-label">ВАШЕ ПРОСТРАНСТВО</div><nav>${nav.map(([id,ico,label])=>`<button class="nav-item ${id===page?'active':''}" data-nav="${id}">${icon(ico)}<span>${label}</span>${id==='overview'?'<span class="nav-dot"></span>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="sidebar-tip"><span class="tip-graphic brand-logo-mini">${icon('spark')}</span><strong>Всегда рядом.<br>Никогда не мешает.</strong><p>Маленький остров<br>в большом мире.</p></div><button class="nav-item" data-nav="about">${icon('info')}<span>Об EclipseIsland</span><span class="sidebar-version">v${esc(state.version||'1.1.2')}</span></button></div></aside><div class="workspace"><div class="window-bar"><span>${icon('spark')} ECLIPSEISLAND / НАСТРОЙКИ</span><div class="window-actions"><button data-minimize aria-label="Свернуть окно">${icon('minus')}</button><button data-close aria-label="Скрыть настройки">${icon('close')}</button></div></div><main class="content-scroll"><header class="page-header"><div><div class="breadcrumb">ЛИЧНОЕ ПРОСТРАНСТВО <span>/</span> <span id="breadcrumb-page">Обзор</span></div><h1 id="page-title">Обзор</h1><p id="page-subtitle">Всё важное. На поверхности.</p></div><span class="status-badge" data-enabled-status></span></header><div id="page-content"></div><footer class="page-footer"><span><span class="footer-brand">${icon('spark')} EclipseIsland</span> Немного спокойствия на вашем экране.</span><span class="save-status">${icon('check')} Сохраняется автоматически</span></footer></main></div></div>`;
 }
-function renderPage(){if(isOverlay)return;const [title,subtitle]=titles[page];document.querySelector('#page-title').textContent=title;document.querySelector('#page-subtitle').textContent=subtitle;document.querySelector('#breadcrumb-page').textContent=title;document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===page && el.classList.contains('nav-item')));document.querySelector('#page-content').innerHTML=({overview,appearance,music:musicPage,weather:weatherPage,capture:capturePage,launcher:launcherPage,screenshots:screenshotPage,transfers:transfersPage,shortcuts:shortcutsPage,about:aboutPage})[page]();renderIsland();applySettings();updateLive();document.querySelectorAll('#page-content>.widgets>.widget,#page-content>.settings-card,#page-content>.feature-banner,#page-content>.preview-card').forEach((el,index)=>{el.classList.add('enter-card');el.style.setProperty('--enter-delay',`${Math.min(index,5)*25}ms`);});}
+function renderPage(){if(isOverlay)return;const [title,subtitle]=titles[page];document.querySelector('#page-title').textContent=title;document.querySelector('#page-subtitle').textContent=subtitle;document.querySelector('#breadcrumb-page').textContent=title;document.querySelectorAll('[data-nav]').forEach(el=>el.classList.toggle('active',el.dataset.nav===page && el.classList.contains('nav-item')));document.querySelector('#page-content').innerHTML=({overview,appearance,music:musicPage,voice:voicePage,crosshair:()=>crosshairMarkup(state.settings),weather:weatherPage,capture:capturePage,launcher:launcherPage,screenshots:screenshotPage,transfers:transfersPage,shortcuts:shortcutsPage,about:aboutPage})[page]();renderIsland();applySettings();updateLive();crosshairEditor.refresh();document.querySelectorAll('#page-content>.widgets>.widget,#page-content>.settings-card,#page-content>.feature-banner,#page-content>.preview-card').forEach((el,index)=>{el.classList.add('enter-card');el.style.setProperty('--enter-delay',`${Math.min(index,5)*25}ms`);});if(page==='voice')loadVoiceInputs();}
 function navigate(next){if(!titles[next])return;closeControls({restore:false});page=next;expanded=false;renderPage();document.querySelector('.content-scroll')?.scrollTo({top:0});if(next==='capture')loadCaptureSources();}
 function compactIdleRight(hasWeather,w,s){return hasWeather?`${icon(weatherIcon(w.code,w.isDay))}<span>${Math.round(w.temperature)}°</span>`:'<span data-short-date></span>';}
 function todayPanelMarkup(hasWeather,w,s){return `<div class="today-panel"><div><span class="eyebrow">ВАШ МОМЕНТ</span><span class="island-big-time" data-clock></span><span data-date></span></div><div class="today-orb">${icon(hasWeather?weatherIcon(w.code,w.isDay):'spark')}${hasWeather?`<strong>${Math.round(w.temperature)}°</strong><span>${esc(w.city)}</span>`:'<span>Хорошего дня</span>'}</div></div>`;}
-function islandMarkup(){const m=state.media,w=state.weather,s=state.settings;const hasWeather=s.showWeather&&w.status==='ready';const playing=s.showMusic&&m.active;return `<article data-renderer="${state.settings.islandRenderer}" class="island ${expanded?'expanded':''} ${['capture','launcher','screenshots'].includes(tab)?'is-activity-panel':''} ${m.playing&&s.showMusic?'is-playing':''}" aria-label="EclipseIsland"><div class="transfer-band" data-transfer-band></div><button class="island-compact" data-expand aria-label="${expanded?'Свернуть':'Раскрыть'} остров" aria-expanded="${expanded}"><span class="compact-left">${playing?`<span class="compact-art" data-artwork>${icon('music')}</span><span class="compact-track">${esc(m.title||'Без названия')}</span>`:`<span class="island-spark">${icon('spark')}</span><span class="compact-clock" data-clock></span>`}</span><span class="compact-right">${playing?'<span class="equalizer" data-equalizer><i></i><i></i><i></i><i></i></span>':compactIdleRight(hasWeather,w,s)}</span></button><div class="activity-band" data-activity-band></div><div class="island-expanded" ${expanded?'':'inert'}><div class="island-tabs"><button data-island-tab="today" class="${tab==='today'?'active':''}">${icon('grid')} Сегодня</button>${s.showMusic?`<button data-island-tab="music" class="${tab==='music'?'active':''}">${icon('music')} Музыка</button>`:''}${s.showWeather?`<button data-island-tab="weather" class="${tab==='weather'?'active':''}">${icon('sun')} Погода</button>`:''}<button data-island-tab="capture" class="${tab==='capture'?'active':''}">${icon('record')} Запись</button><button data-island-tab="launcher" title="Быстрый запуск" class="${tab==='launcher'?'active':''}">${icon('rocket')} Пуск</button><button data-island-tab="screenshots" title="Скриншоты" class="${tab==='screenshots'?'active':''}">${icon('camera')} Снимки</button><button class="island-settings" data-show-settings aria-label="Открыть настройки">${icon('sliders')}</button></div><div class="island-panel"><div class="island-panel-content">${islandPanelMarkup()}</div></div><div class="island-bottom"><span class="island-wordmark">${icon('spark')} EclipseIsland</span><span data-island-status role="status">${tab==='music'?'Ваш личный саундтрек':tab==='weather'?'Немного ближе к небу':'Побудьте в моменте'}</span><button data-collapse aria-label="Свернуть остров">${icon('minus')}</button></div></div></article>`;}
+function islandMarkup(){const m=state.media,w=state.weather,s=state.settings;const hasWeather=s.showWeather&&w.status==='ready';const playing=s.showMusic&&m.active;return `<article data-renderer="${state.settings.islandRenderer}" class="island ${expanded?'expanded':''} ${['capture','launcher','screenshots'].includes(tab)?'is-activity-panel':''} ${m.playing&&s.showMusic?'is-playing':''}" aria-label="EclipseIsland"><div class="transfer-band" data-transfer-band></div><button class="island-compact" data-expand aria-label="${expanded?'Свернуть':'Раскрыть'} остров" aria-expanded="${expanded}"><span class="compact-left">${playing?`<span class="compact-art" data-artwork>${icon('music')}</span><span class="compact-track"><span class="compact-text">${esc(m.title||'Без названия')}</span></span>`:`<span class="island-spark">${icon('spark')}</span><span class="compact-clock" data-clock></span>`}</span><span class="compact-right">${playing?'<span class="equalizer" data-equalizer><i></i><i></i><i></i><i></i></span>':compactIdleRight(hasWeather,w,s)}</span><span class="system-volume-readout" data-system-volume hidden role="status" aria-live="polite">${icon('volume')}<span>Громкость</span><span class="system-volume-bar"><i></i></span><strong data-system-volume-value></strong></span></button><div class="activity-band" data-activity-band></div><div class="island-expanded" ${expanded?'':'inert'}><div class="island-tabs"><button data-island-tab="today" class="${tab==='today'?'active':''}">${icon('grid')} Сегодня</button>${s.showMusic?`<button data-island-tab="music" class="${tab==='music'?'active':''}">${icon('music')} Музыка</button>`:''}${s.showWeather?`<button data-island-tab="weather" class="${tab==='weather'?'active':''}">${icon('sun')} Погода</button>`:''}<button data-island-tab="crosshair" title="Пиксельный прицел" class="${tab==='crosshair'?'active':''}">${icon('target')} Прицел</button><button data-island-tab="capture" class="${tab==='capture'?'active':''}">${icon('record')} Запись</button><button data-island-tab="launcher" title="Быстрый запуск" class="${tab==='launcher'?'active':''}">${icon('rocket')} Пуск</button><button data-island-tab="screenshots" title="Скриншоты" class="${tab==='screenshots'?'active':''}">${icon('camera')} Снимки</button><button class="island-settings" data-show-settings aria-label="Открыть настройки">${icon('sliders')}</button></div><div class="island-panel"><div class="island-panel-content">${islandPanelMarkup()}</div></div><div class="island-bottom"><span class="island-wordmark">${icon('spark')} EclipseIsland</span><span data-island-status role="status">${tab==='music'?'Ваш личный саундтрек':tab==='weather'?'Немного ближе к небу':tab==='crosshair'?'Центр вашего экрана':'Побудьте в моменте'}</span><button data-collapse aria-label="Свернуть остров">${icon('minus')}</button></div></div></article>`;}
 function islandWeather(){const w=state.weather;if(w.status!=='ready')return `<div class="island-empty">${icon('cloud')}<strong>${w.status==='loading'?'Смотрим, что за окном…':w.status==='error'?'Погода пока недоступна':'Какая погода у вас?'}</strong><span>${w.status==='error'?'Проверьте соединение с интернетом':'Выберите город в настройках'}</span><button class="text-button" data-show-weather-settings>Настроить ${icon('arrow')}</button></div>`;return `<div class="island-weather"><div><span>${icon('pin')} ${esc(w.city)}</span><strong>${Math.round(w.temperature)}°</strong><small>${esc(w.description||weatherLabel(w.code,w.isDay))}${Number.isFinite(w.feels)?' · Ощущается как '+Math.round(w.feels)+'°':''}</small><small class="island-weather-source">${esc(w.source||'Погода')} · ${w.stale?'Сохранённые данные':'Ветер '+w.wind+' м/с'}</small></div><div class="weather-orb">${icon(weatherIcon(w.code,w.isDay))}</div></div>`;}
-function islandPanelMarkup(){const s=state.settings,w=state.weather;return tab==='launcher'?launcherPanel():tab==='screenshots'?screenshotPanel():tab==='capture'?capturePanel():tab==='music'&&s.showMusic?musicControls():tab==='weather'&&s.showWeather?islandWeather():todayPanelMarkup(s.showWeather&&w.status==='ready',w,s);}
+function islandPanelMarkup(){const s=state.settings,w=state.weather;return tab==='crosshair'?crosshairMarkup(s):tab==='launcher'?launcherPanel():tab==='screenshots'?screenshotPanel():tab==='capture'?capturePanel():tab==='music'&&s.showMusic?musicControls():tab==='weather'&&s.showWeather?islandWeather():todayPanelMarkup(s.showWeather&&w.status==='ready',w,s);}
 function renderIsland(){
  const mount=document.querySelector('.island-mount');if(!mount)return;if(tab==='music'&&!state.settings.showMusic||tab==='weather'&&!state.settings.showWeather)tab='today';
  let island=mount.querySelector('.island');const first=!island;
@@ -1065,9 +1402,9 @@ function renderIsland(){
  if(!first&&island.dataset.panelKey!==key){const content=document.createElement('div');content.className='island-panel-content'+(expanded&&uiVisible()&&!state.settings.reducedMotion?' panel-enter':'');content.innerHTML=islandPanelMarkup();island.querySelector('.island-panel-content').replaceWith(content);}
  island.dataset.panelKey=key;
  island.querySelectorAll('[data-island-tab]').forEach(el=>setClass(el,'active',el.dataset.islandTab===tab));
- const status=island.querySelector('[data-island-status]');if(!status.classList.contains('has-message'))setText(status,tab==='music'?'Ваш личный саундтрек':tab==='weather'?'Немного ближе к небу':'Побудьте в моменте');
+ const status=island.querySelector('[data-island-status]');if(!status.classList.contains('has-message'))setText(status,tab==='music'?'Ваш личный саундтрек':tab==='weather'?'Немного ближе к небу':tab==='crosshair'?'Центр вашего экрана':'Побудьте в моменте');
  island.querySelector('.island-expanded').inert=!expanded;const button=island.querySelector('[data-expand]');button.setAttribute('aria-expanded',String(expanded));button.setAttribute('aria-label',expanded?'Свернуть остров':'Раскрыть остров');
- mount.style.opacity=isOverlay?'1':state.settings.enabled?'1':'.4';updateClocks();updateMediaDOM();updateActivities();updateTools();observeBounds();syncUITimers();
+ crosshairEditor.refresh();mount.style.opacity=isOverlay?'1':state.settings.enabled?'1':'.4';updateClocks();updateMediaDOM();updateActivities();updateTools();observeBounds();syncUITimers();updateVolumeFeedback();
 }
 function setExpanded(value,byHover=false){if(expanded===value)return;expanded=value;const island=document.querySelector('.island');if(!island)return;island.classList.toggle('expanded',expanded);island.querySelector('.island-expanded').inert=!expanded;const button=island.querySelector('[data-expand]');button.setAttribute('aria-expanded',String(value));button.setAttribute('aria-label',value?'Свернуть остров':'Раскрыть остров');if(!byHover)sound(value?'open':'close');updateProgress();syncUITimers();updateIslandHeight();reportBoundsDuringTransition();}
 function sourceLabel(source=''){if(/spotify/i.test(source))return 'Spotify';if(/chrome/i.test(source))return 'Google Chrome';if(/msedge/i.test(source))return 'Microsoft Edge';if(/firefox/i.test(source))return 'Firefox';if(/yandex/i.test(source))return 'Яндекс Музыка';if(/vlc/i.test(source))return 'VLC';if(/zunemusic|musicplayer/i.test(source))return 'Медиапроигрыватель';return source?source.split(/[\\/!]/).pop().replace(/\.exe$/i,'').slice(0,38):'Системный плеер';}
@@ -1085,10 +1422,10 @@ function updateArtwork(){
     image.src=src;el.append(image);
   });
 }
-function livePosition(){const m=state.media;const elapsed=m.playing&&m.receivedAt?Math.max(0,(Date.now()-m.receivedAt)/1000):0;return Math.min(m.duration||0,Math.max(0,(m.position||0)+elapsed));}
+function livePosition(){const m=state.media;const optimistic=seekState.position(m);if(optimistic!==null)return optimistic;const elapsed=m.playing&&m.receivedAt?Math.max(0,(Date.now()-m.receivedAt)/1000):0;return Math.min(m.duration||0,Math.max(0,(m.position||0)+elapsed));}
 function updateProgress(){
+  const m=state.media,position=livePosition();updateLyrics(position);
   if(!playerVisible())return;
-  const m=state.media,position=livePosition();
   if(!seeking)document.querySelectorAll('[data-position]').forEach(el=>setText(el,trackTime(position)));
   document.querySelectorAll('[data-duration]').forEach(el=>setText(el,trackTime(m.duration)));
   document.querySelectorAll('[data-seek]').forEach(el=>{
@@ -1110,14 +1447,64 @@ function updateMediaDOM(){
     if(el.disabled!==disabled)el.disabled=disabled;setClass(el,'media-pending',pendingActions.has(action));setAttribute(el,'aria-busy',pendingActions.has(action));
     if(action==='toggle'){const name=m.playing?'pause':'play';if(el.dataset.icon!==name){el.innerHTML=icon(name);el.dataset.icon=name;}setAttribute(el,'aria-label',m.playing?'Пауза':'Воспроизвести');}
   });
-  const compact=document.querySelector('.compact-track');if(compact)setText(compact,m.title||'Без названия');
+  updateLyrics();
   updateArtwork();if(uiVisible())updateProgress();
 }
 
+let plainLyricsKey='',plainLyricsLines=[],plainLyricsIndex=0,lastLyricsWheel=0;
+function lyricMode(){const l=state.lyrics||{};return state.settings.showLyrics&&state.media.active&&l.trackKey===state.media.trackKey?l:{status:state.settings.showLyrics?'loading':'off'};}
+function syncPlainLyrics(data){const key=(data.trackKey||'')+'|'+(data.text||'');if(key!==plainLyricsKey){plainLyricsKey=key;plainLyricsIndex=0;plainLyricsLines=typeof data.text==='string'?data.text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,3000):[];}}
+function lyricsStatusMarkup(){return `<div class="lyrics-availability" data-lyrics-availability hidden><span data-lyrics-state></span><span class="lyrics-line-nav" data-lyrics-nav hidden><button type="button" data-lyric-step="-1" aria-label="Предыдущая строка">‹</button><button type="button" data-lyric-step="1" aria-label="Следующая строка">›</button></span><button type="button" class="text-button" data-lyrics-retry hidden>Повторить поиск</button></div>`;}
+let compactMeasure,compactFitKey='',lastCompactRequest=0;
+function fitCompactText(force=false){
+ const island=document.querySelector('.island'),label=island?.querySelector('.compact-track');if(!island)return;
+ if(!label){island.style.removeProperty('--compact-width');compactFitKey='';if(isOverlay&&lastCompactRequest!==600){lastCompactRequest=600;api.compactWidth?.(600);}return;}
+ const text=label.querySelector('.compact-text')||label,css=getComputedStyle(label),scale=state.settings.scale/100;
+ const parent=island.closest('.preview-stage'),limit=isOverlay?(state.overlayWidthLimit||window.innerWidth-8)/scale:Math.max(1,parent?.clientWidth||600),key=[text.textContent,css.font,css.letterSpacing,limit,scale,expanded].join('|');
+ if(!force&&key===compactFitKey)return;compactFitKey=key;
+ if(!compactMeasure){compactMeasure=document.createElement('span');compactMeasure.setAttribute('aria-hidden','true');Object.assign(compactMeasure.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden',whiteSpace:'pre',width:'max-content',pointerEvents:'none'});document.body.append(compactMeasure);}
+ compactMeasure.style.font=css.font;compactMeasure.style.letterSpacing=css.letterSpacing;compactMeasure.textContent=text.textContent;
+ const measured=compactMeasure.getBoundingClientRect().width||text.textContent.length*(parseFloat(css.fontSize)||11)*.6;
+ const header=island.querySelector('.island-compact'),headCSS=getComputedStyle(header),left=island.querySelector('.compact-left'),right=island.querySelector('.compact-right'),art=island.querySelector('.compact-art');
+ const overhead=(parseFloat(headCSS.paddingLeft)||20)+(parseFloat(headCSS.paddingRight)||20)+(parseFloat(headCSS.gap)||22)+(right?.getBoundingClientRect().width/scale||52)+(art?.getBoundingClientRect().width/scale||28)+(parseFloat(getComputedStyle(left).gap)||9)+4;
+ const desired=Math.max(Math.min(328,limit),Math.min(limit,Math.ceil(measured+overhead))),value=desired+'px';
+ if(island.style.getPropertyValue('--compact-width')!==value){island.style.setProperty('--compact-width',value);reportBoundsDuringTransition();}
+ const requested=Math.max(600,Math.ceil((expanded?Math.max(446,desired):desired)*scale+8));
+ if(isOverlay&&lastCompactRequest!==requested){lastCompactRequest=requested;api.compactWidth?.(requested);}
+ const available=Math.max(1,desired-overhead),overflow=measured-available;setClass(label,'has-overflow',overflow>2);
+ if(overflow>2){label.style.setProperty('--text-travel',(-overflow-4)+'px');label.style.setProperty('--text-duration',Math.max(8,overflow/22)+'s');}
+}
+function updateLyrics(position=livePosition()){
+ const data=lyricMode(),m=state.media;syncPlainLyrics(data);let line='';
+ if(state.settings.showMusic&&data.status==='ready'){
+  if(data.synced&&Array.isArray(data.lines)){const index=globalThis.EclipseLyrics.indexAt(data.lines,position);line=data.lines[index]?.text?.trim()||'';}
+  else line=plainLyricsLines[plainLyricsIndex]||'';
+ }
+ const label=({off:'Текст песни выключен',loading:'Ищем слова…',empty:data.reason==='metadata'?'Плеер ещё не передал название и исполнителя':'Включите музыку',missing:'Текст для этого трека не найден',instrumental:'Инструментальная композиция',error:data.reason==='rate-limit'?'Сервис просит подождать. Повторим позже.':data.retryAt?'Нет соединения с текстами. Повторим автоматически.':'Не удалось загрузить слова. Можно повторить поиск.',ready:data.synced?'Строки синхронизированы с музыкой':'Текст без таймингов · Alt + колесо или стрелки'})[data.status]||'Ожидаем трек';
+ document.querySelectorAll('.island .compact-track').forEach(el=>{
+  let inner=el.querySelector('.compact-text');if(!inner){inner=document.createElement('span');inner.className='compact-text';el.replaceChildren(inner);}
+  const changed=inner.textContent!==(line||m.title||'Без названия');
+  setText(inner,line||m.title||'Без названия');setClass(el,'is-lyric',!!line);setAttribute(el,'title',state.settings.showLyrics?label:m.title||'Без названия');
+  if(changed&&line&&!state.settings.reducedMotion&&uiVisible()){
+   el.getAnimations?.().forEach(animation=>animation.cancel());
+   el.animate?.([{opacity:.25,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
+  }
+ });
+ fitCompactText();
+ document.querySelectorAll('[data-lyrics-availability]').forEach(el=>{
+  const hide=!state.settings.showLyrics;if(el.hidden!==hide)el.hidden=hide;
+  setText(el.querySelector('[data-lyrics-state]'),label);
+  const retry=el.querySelector('[data-lyrics-retry]'),canRetry=['error','missing','instrumental'].includes(data.status)||data.status==='ready'&&!data.synced;if(retry.hidden===canRetry)retry.hidden=!canRetry;
+  const nav=el.querySelector('[data-lyrics-nav]'),manual=data.status==='ready'&&!data.synced&&plainLyricsLines.length>0;if(nav.hidden===manual)nav.hidden=!manual;
+  el.querySelectorAll('[data-lyric-step]').forEach(button=>{const disabled=Number(button.dataset.lyricStep)<0?plainLyricsIndex===0:plainLyricsIndex>=plainLyricsLines.length-1;if(button.disabled!==disabled)button.disabled=disabled;});
+ });
+}
+function stepLyrics(direction){const data=lyricMode();if(data.status!=='ready'||data.synced)return;syncPlainLyrics(data);plainLyricsIndex=Math.max(0,Math.min(plainLyricsLines.length-1,plainLyricsIndex+direction));updateLyrics();}
 async function sendMedia(action,seconds){
+  const seekId=action==='seek'?seekState.begin(state.media,seconds):null;
   const id=++mediaCommandSequence;pendingActions.set(action,id);updateMediaDOM();
-  try{const result=await api.media(action,seconds);if(!result.ok){sound('error');toast(result.error||'Плеер не поддерживает это действие');}}
-  catch{sound('error');toast('Не удалось связаться с плеером');}
+  try{const result=await api.media(action,seconds);if(seekId!==null)seekState.settle(seekId,result.ok);if(!result.ok){sound('error');toast(result.error||'Плеер не поддерживает это действие');}}
+  catch{if(seekId!==null)seekState.settle(seekId,false);sound('error');toast('Не удалось связаться с плеером');}
   finally{if(pendingActions.get(action)===id)pendingActions.delete(action);updateMediaDOM();}
 }
 
@@ -1164,6 +1551,10 @@ function observeBounds(){
 app.addEventListener('animationend',event=>{if(event.animationName==='panelSwap')event.target.classList.remove('panel-enter');});
 app.addEventListener('click',async event=>{
   const el=event.target.closest('button');if(!el)return;
+  if(el.hasAttribute('data-voice-input-refresh')){loadVoiceInputs(true);return;}
+  if(el.hasAttribute('data-voice-retry')){api.retryVoice?.().then(value=>{state.voice=value;updateVoiceStatus();});return;}
+  if(el.hasAttribute('data-lyrics-retry')){try{const result=await api.retryLyrics?.();if(result?.ok===false)toast(result.error);}catch{toast('Не удалось повторить поиск слов');}return;}
+  if(el.hasAttribute('data-lyric-step')){stepLyrics(Number(el.dataset.lyricStep));return;}
   if(el.hasAttribute('data-process-open')){openProcessPicker();return;}
   if(el.hasAttribute('data-process-refresh')){openProcessPicker();return;}
   if(el.hasAttribute('data-process-close')){processPickerOpen=false;renderProcesses();return;}
@@ -1206,7 +1597,7 @@ app.addEventListener('change',event=>{
 
   const el=event.target;
   if(el.matches('[data-all-renderer]')){sound('success');save({uiRenderer:el.value,islandRenderer:el.value,loaderRenderer:el.value});return;}
-  if(el.matches('[data-setting]')){const key=el.dataset.setting;const value=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):key==='autoLaunch'?el.value==='true':key==='monitor'&&el.value!=='primary'?Number(el.value):el.value;sound(el.type==='checkbox'?(el.checked?'on':'off'):key==='autoLaunch'?(el.value==='true'?'on':'off'):'tap');save({[key]:value,...(key==='customAccent'?{accent:'custom'}:{})});}
+  if(el.matches('[data-setting]')){const key=el.dataset.setting;const value=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):['autoLaunch','voiceEnabled'].includes(key)?el.value==='true':key==='monitor'&&el.value!=='primary'?Number(el.value):el.value;sound(el.type==='checkbox'?(el.checked?'on':'off'):key==='autoLaunch'?(el.value==='true'?'on':'off'):'tap');save({[key]:value,...(key==='customAccent'?{accent:'custom'}:{})});}
   if(el.matches('[data-seek]')){seeking=false;sendMedia('seek',Number(el.value));}
 });
 app.addEventListener('pointerdown',event=>{
@@ -1220,7 +1611,7 @@ app.addEventListener('pointerdown',event=>{
 });
 const heldPointers=new Map();let inputEpoch;
 function resetIslandInput(){
- if(!isOverlay)return;seeking=false;clearTimeout(hoverTimer);clearTimeout(leaveTimer);closeControls({restore:false});
+ if(!isOverlay)return;crosshairEditor.cancel();seeking=false;clearTimeout(hoverTimer);clearTimeout(leaveTimer);closeControls({restore:false});
  for(const [id,target]of heldPointers){for(let element=target;element;element=element.parentElement){try{if(element.hasPointerCapture?.(id))element.releasePointerCapture(id);}catch{}}}heldPointers.clear();
  document.querySelectorAll('.button-press').forEach(el=>el.classList.remove('button-press'));document.querySelectorAll('.press-wave').forEach(el=>el.remove());
  const panel=document.querySelector('.island-expanded');if(panel)panel.inert=!expanded||!uiVisible();updateProgress();
@@ -1247,11 +1638,37 @@ app.addEventListener('input',event=>{
     reportBoundsDuringTransition();
   }
   if(el.id==='city-search'){clearTimeout(searchTimer);const query=el.value.trim();const results=document.querySelector('#city-results');const generation=++searchGeneration;if(query.length<2){results.innerHTML='';return;}results.innerHTML='<div class="search-message">Ищем ваш город…</div>';searchTimer=setTimeout(async()=>{const result=await api.cities(query);if(generation!==searchGeneration||!document.contains(results))return;cityResults=result.items||[];results.innerHTML=result.ok?(cityResults.length?cityResults.map((c,i)=>`<button class="city-result" data-city="${i}">${icon('pin')}<span><strong>${esc(c.name)}</strong><small>${esc(c.country)}</small></span>${icon('arrow')}</button>`).join(''):'<div class="search-message">Город не найден. Попробуйте другое название.</div>'):`<div class="search-message">${esc(result.error)}</div>`;},400);}});
+function updateVolumeFeedback(){
+ const island=document.querySelector('.island'),label=island?.querySelector('[data-system-volume]');if(!label)return;
+ const active=!!volumeFeedback;label.hidden=!active;island.classList.toggle('volume-feedback-visible',active);if(!active)return;
+ label.querySelector('[data-system-volume-value]').textContent=volumeFeedback.muted?'Выкл.':volumeFeedback.level+'%';label.querySelector('i').style.width=volumeFeedback.level+'%';
+}
+function showVolumeFeedback(value){
+ volumeFeedback=value;clearTimeout(volumeFeedbackTimer);updateVolumeFeedback();volumeFeedbackTimer=setTimeout(()=>{volumeFeedback=null;updateVolumeFeedback();},1200);
+}
+async function changeSystemVolume(delta){
+ volumeDelta=Math.max(-100,Math.min(100,volumeDelta+delta));if(volumeRequest)return;volumeRequest=true;
+ try{while(volumeDelta){const change=Math.max(-20,Math.min(20,volumeDelta));volumeDelta-=change;const result=await api.volume?.(change);if(!result?.ok){volumeDelta=0;toast(result?.error||'Громкость доступна в приложении Windows');break;}if(Number.isInteger(result.level))showVolumeFeedback(result);}}
+ catch{volumeDelta=0;toast('Не удалось изменить громкость Windows');}finally{volumeRequest=false;}
+}
+app.addEventListener('wheel',event=>{
+ if(!event.deltaY||event.ctrlKey||event.metaKey)return;
+ if(event.altKey){if(!event.target.closest('.compact-track'))return;const data=lyricMode();if(data.status!=='ready'||data.synced)return;event.preventDefault();if(Date.now()-lastLyricsWheel<180)return;lastLyricsWheel=Date.now();stepLyrics(Math.sign(event.deltaY));return;}
+ const island=event.target.closest('.island');if(!isOverlay||!island||!uiVisible()||event.target.closest('input,textarea,select,[contenteditable="true"]')||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+ for(let node=event.target;node&&node!==island;node=node.parentElement){const css=getComputedStyle(node);if(node.scrollHeight>node.clientHeight+1&&/auto|scroll/.test(css.overflowY))return;}
+ event.preventDefault();clearTimeout(hoverTimer);const now=Date.now(),units=event.deltaMode===1?event.deltaY/3:event.deltaMode===2?Math.sign(event.deltaY):event.deltaY/100;
+ if(now-lastVolumeWheel>500||Math.sign(units)!==Math.sign(volumeFraction))volumeFraction=0;lastVolumeWheel=now;volumeFraction+=Math.max(-10,Math.min(10,units));
+ const steps=Math.trunc(volumeFraction);if(!steps)return;volumeFraction-=steps;changeSystemVolume(-steps*2);
+},{passive:false});
 app.addEventListener('pointerover',event=>{if(event.target.closest('[data-activity-band],[data-transfer-band]')){clearTimeout(hoverTimer);return;}if(!event.target.closest('.island')||!state.settings.hoverExpand)return;clearTimeout(leaveTimer);if(!expanded){clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>setExpanded(true,true),480);}});
 app.addEventListener('pointerout',event=>{if(!event.target.closest('.island')||event.relatedTarget?.closest?.('.island'))return;clearTimeout(hoverTimer);if(state.settings.hoverExpand){clearTimeout(leaveTimer);leaveTimer=setTimeout(()=>setExpanded(false,true),900);}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&toolsState().busy)api.screenshot('cancel').catch(()=>{});if(event.key==='Escape'){clearTimeout(leaveTimer);setExpanded(false);}});
+document.addEventListener('focusin',event=>{if(isOverlay&&event.target.matches('[data-inline-hex="crosshairColor"],[data-picker-hex],[data-picker-rgb]'))api.focusInput?.(true);});
+document.addEventListener('focusout',event=>{if(isOverlay&&event.target.matches('[data-inline-hex="crosshairColor"],[data-picker-hex],[data-picker-rgb]'))api.focusInput?.(false);});
 document.addEventListener('pointerdown',()=>{if(state.settings.sounds){try{audioContext??=new AudioContext();audioContext.resume();}catch{}}},{once:true});
 function receiveSnapshot(value){
+  if(value.voice){state.voice=value.voice;updateVoiceStatus();}
+  if(value.lyrics)state.lyrics=value.lyrics;
   if(value.tools){state.tools=value.tools;updateTools();}
   if(value.spotifySetup)state.spotifySetup=value.spotifySetup;
   if(value.capture)state.capture=value.capture;if(value.transfers)state.transfers=value.transfers;if(value.replay)state.replay=value.replay;if(value.downloads)state.downloads=value.downloads;
@@ -1259,9 +1676,10 @@ function receiveSnapshot(value){
   if(value.weather){state.weather=value.weather;updateWeatherDOM();}
   if(value.media){const active=!!state.media.active;state.media=mergeMedia({},value.media);if(active!==!!state.media.active)renderIsland();updateMediaDOM();}
   if(value.autostart){state.autostart=value.autostart;updateStartupStatus();}
-  syncUITimers();
+  updateCapturePerformance();syncUITimers();
 }
 api.on(message=>{
+  if(message.type==='overlay-space'){state.overlayWidthLimit=message.value;fitCompactText(true);return;}
   if(message.type==='input-reset'){inputEpoch=message.value;resetIslandInput();return;}
   if(message.type==='completion-sound'){playCompletion(message.value.tone,message.value.volume);return;}
   if(message.type==='downloads'){state.downloads=message.value;updateActivities();return;}
@@ -1275,20 +1693,22 @@ api.on(message=>{
     if(state.capture.error&&state.capture.error!==previous?.error||state.capture.lastSaved&&state.capture.lastSaved!==previous?.lastSaved){
       captureNotice={error:!!state.capture.error,text:state.capture.error?'Запись: '+state.capture.error:'Видео сохранено. Нажмите для просмотра',id:state.capture.lastSaved,until:Date.now()+8000};clearTimeout(captureNoticeTimer);captureNoticeTimer=setTimeout(()=>{captureNotice=null;updateActivities();},8000);
     }
-    if(tab==='capture'&&old!==state.capture.status)renderIsland();updateActivities();return;
+    updateCapturePerformance();if(tab==='capture'&&old!==state.capture.status)renderIsland();updateActivities();return;
   }
-  if(message.type==='replay'){state.replay=message.value;updateActivities();return;}
+  if(message.type==='replay'){state.replay=message.value;updateCapturePerformance();updateActivities();return;}
   if(message.type==='transfers'){state.transfers=message.value;updateTransfers();return;}
   if(message.type==='overlay-visibility'){const value=message.value;document.documentElement.classList.toggle('overlay-concealed',!value.visible);if(value.visible){const panel=document.querySelector('.island-expanded');if(panel)panel.inert=!expanded;lastBounds='';document.documentElement.classList.toggle('overlay-showing',!!value.animate);clearTimeout(overlayShowTimer);overlayShowTimer=setTimeout(()=>{document.documentElement.classList.remove('overlay-showing');lastBounds='';reportBounds();},260);requestActivityHeartbeat();requestAnimationFrame(()=>reportBoundsDuringTransition());}return;}
   if(message.type==='capture-panel'){if(isOverlay){tab='capture';expanded=true;renderIsland();}else navigate('capture');return;}
   if(message.type==='shortcuts'){state.shortcuts=message.value;updateCaptureDOM();if(!isOverlay&&page==='shortcuts')renderPage();return;}
   if(message.type==='autostart'){state.autostart=message.value;updateStartupStatus();return;}
   if(message.type==='expand'){setExpanded(!expanded);return;}
+  if(message.type==='voice'){state.voice=message.value;updateVoiceStatus();return;}
+  if(message.type==='lyrics'){state.lyrics=message.value;updateLyrics();syncUITimers();return;}
   if(message.type==='media'){
-    const active=!!state.media.active,playing=!!state.media.playing;if(message.value.trackKey&&message.value.trackKey!==state.media.trackKey)seeking=false;state.media=mergeMedia(state.media,message.value);if(message.value.sessions)updateSourceOptions();
+    const active=!!state.media.active,playing=!!state.media.playing,trackChanged=message.value.trackKey!==undefined&&message.value.trackKey!==state.media.trackKey;if(message.value.trackKey&&message.value.trackKey!==state.media.trackKey)seeking=false;state.media=mergeMedia(state.media,seekState.accept(state.media,message.value));if(message.value.sessions)updateSourceOptions();
     if(!uiVisible())return;
     if(Object.keys(message.value).every(key=>['trackKey','position','duration'].includes(key))){updateProgress();return;}
-    if(active!==!!state.media.active)renderIsland();updateMediaDOM();if(message.sequence)api.mediaApplied?.(message.sequence);if(playing!==!!state.media.playing)syncUITimers();return;
+    if(active!==!!state.media.active)renderIsland();updateMediaDOM();if(message.sequence)api.mediaApplied?.(message.sequence);if(playing!==!!state.media.playing||trackChanged)syncUITimers();return;
   }
   if(message.type==='settings'){
     if(JSON.stringify({...DEFAULTS,...message.value})!==JSON.stringify(state.settings))receiveSettings(message.value);

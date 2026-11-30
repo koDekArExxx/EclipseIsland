@@ -23,7 +23,7 @@ function encodingArgs(entry,settings,mode){
  return [...video,'-pix_fmt','yuv420p','-fps_mode','vfr','-c:a','aac','-b:a',audio+'k'];
 }
 function argumentsFor(entry,settings,output,mode=entry.videoCodec==='h264'?'copy':'software'){
- return ['-hide_banner','-nostdin','-v','error','-n','-protocol_whitelist','file,pipe',...(entry.concatFile?['-f','concat','-safe','0']:[]),...(entry.startOffset>0?['-ss',String(entry.startOffset)]:[]),'-i',entry.concatFile||entry.file,'-map','0:v:0','-map','0:a:0?','-map_metadata','-1',...encodingArgs(entry,settings,mode),'-progress','pipe:1','-nostats','-f','mp4',output];
+ return ['-hide_banner','-nostdin','-v','error','-n','-protocol_whitelist','file,pipe',...(entry.concatFile?['-f','concat','-safe','0']:[]),...(entry.startOffset>0?['-ss',String(entry.startOffset)]:[]),'-i',entry.concatFile||entry.file,'-map','0:v:0','-map','0:a:0?','-map_metadata','-1',...encodingArgs(entry,settings,mode),'-movflags','+faststart','-progress','pipe:1','-nostats','-f','mp4',output];
 }
 function lowPriority(child){try{if(child.pid)os.setPriority(child.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}}
 async function detectHardware(binary,spawnProcess=spawn){

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Stable version, for example 1.0.2'
+        description: 'Stable version, for example 1.1.2'
         required: true
-        default: '1.0.8'
+        default: '1.1.2'
       notes:
         description: 'Release notes'
         required: false
@@ -54,10 +54,23 @@ jobs:
           }
           $global:LASTEXITCODE=0
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check Windows HTTPS helper syntax
+        shell: pwsh
+        run: |
+          $parseErrors=$null; $parseTokens=$null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'electron/windows-https.ps1'),[ref]$parseTokens,[ref]$parseErrors)
+          if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
+      - name: Verify release source and version
+        run: node scripts/check-release-source.cjs
       - run: npm test
       - name: Test Telegram bot
         run: python -m unittest discover -s telegram-bot -v
+      - name: Test native media policies
+        run: dotnet run --project tests/native/PolicyTests.csproj --configuration Release
       - run: npm run build:media
+      - name: Verify Russian voice commands with the real decoder
+        shell: pwsh
+        run: ./scripts/test-voice.ps1
       - run: npm run build:online
       - name: Test Windows launcher
         shell: pwsh

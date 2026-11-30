@@ -14,7 +14,7 @@ test('island is nonactivating and media updates do not focus or show game-overla
   const flags=new Map([['disable-features','ExistingFeature']]);
   const app=new EventEmitter();app.commandLine={appendSwitch:(name,value)=>flags.set(name,value||''),getSwitchValue:name=>flags.get(name)||''};Object.assign(app,{requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),isReady:()=>true,setName:()=>{},setPath:()=>{},setAppUserModelId:()=>{},getPath:()=>'/mock',getAppPath:()=>'/mock/project',getLoginItemSettings:()=>({openAtLogin:false,launchItems:[]}),setLoginItemSettings:()=>{},getVersion:()=> '0.3.0'});
   const screen=new EventEmitter();Object.assign(screen,{getAllDisplays:()=>[{id:1,bounds:{x:0,y:0,width:1920,height:1080}}],getPrimaryDisplay:()=>({bounds:{x:0,y:0,width:1920,height:1080}})});
-  const electron={app,BrowserWindow:Window,screen,ipcMain:{on(){},handle(){}},globalShortcut:{register:(key,fn)=>{accelerators.set(key,fn);return true;}},Tray,Menu:{buildFromTemplate:()=>[]},nativeImage:{createFromPath:()=>({})},shell:{}};
+  const electron={powerMonitor:new EventEmitter(),app,BrowserWindow:Window,screen,ipcMain:{on(){},handle(){}},globalShortcut:{register:(key,fn)=>{accelerators.set(key,fn);return true;}},Tray,Menu:{buildFromTemplate:()=>[]},nativeImage:{createFromPath:()=>({})},shell:{}};
   const main=path.join(__dirname,'../electron/main.cjs');
   const requireMock=name=>{
     if(name==='electron')return electron;

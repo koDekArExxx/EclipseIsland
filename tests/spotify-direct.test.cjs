@@ -222,3 +222,54 @@ test('a failed image download retries and recovers; an obsolete retry cannot cov
   assert.equal(JSON.stringify(service.diagnostics()).includes('private'),false);
  }finally{service.stop();}
 });
+
+test('missed Spotify songchange recovers from a stable live snapshot without reviving the stale previous cache',()=>{
+ const listeners={},frames=[],ticks=[];let clock=1000,socket;
+ class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;}send(value){frames.push(JSON.parse(value));}}
+ const player={data:{item:{uri:'spotify:track:first',name:'First',metadata:{}}},addEventListener:(name,fn)=>listeners[name]=fn,isPlaying:()=>true,getProgress:()=>1000,getDuration:()=>180000};
+ const source=fs.readFileSync(require.resolve('../spotify-bridge/eclipse-island.js'),'utf8').replace('__ECLIPSE_PAIR_TOKEN__',token);
+ vm.runInNewContext(source,{Spicetify:{Player:player},WebSocket:Socket,Date:{now:()=>clock},setTimeout:()=>1,clearTimeout(){},setInterval:fn=>ticks.push(fn)});
+ const last=()=>frames.filter(p=>p.type==='state').at(-1);
+ socket.onopen();listeners.songchange({data:player.data});ticks[0]();
+ player.data={item:{uri:'spotify:track:second',name:'Second, no event',metadata:{}}};ticks[0]();clock+=1000;ticks[0]();assert.equal(last().title,'Second, no event');
+ player.data={item:{uri:'spotify:track:first',name:'First',metadata:{}}};ticks[0]();clock+=1000;ticks[0]();assert.equal(last().title,'First','a real return is allowed once the live cache has caught up');
+ listeners.songchange({data:{item:{uri:'spotify:track:third',name:'Fresh event',metadata:{}}}});clock+=60000;ticks[0]();clock+=1000;ticks[0]();assert.equal(last().title,'Fresh event','a cache which never caught up cannot undo an event');
+});
+
+test('new Windows metadata escapes a stale direct Spotify heartbeat after the sources previously agreed',async()=>{
+ let nativeUpdate,directUpdate,directCalls=0,nativeCalls=0;
+ const hub=new MediaHub(()=>{},x=>x,'auto',{
+  nativeFactory:cb=>{nativeUpdate=cb;return {setSource:()=>true,command:async()=>{nativeCalls++;return {ok:true};}};},
+  directFactory:cb=>{directUpdate=cb;return {connected:true,command:async()=>{directCalls++;return {ok:true};}};}
+ });
+ const song=(title,trackKey)=>({active:true,available:true,playing:true,source:'Spotify.exe',title,artist:'Artist',trackKey,canSeek:true});
+ nativeUpdate(song('First','win1'));directUpdate(song('First','direct1'));assert.equal(hub.usesDirect(),true);
+ nativeUpdate(song('Second','win2'));assert.equal(hub.state.title,'Second');assert.equal(hub.usesDirect(),false);
+ for(let i=0;i<20;i++)directUpdate({position:i,artwork:null});assert.equal(hub.state.title,'Second');
+ await hub.command('next');assert.equal(directCalls,1);assert.equal(nativeCalls,0,'fresh metadata selection never duplicates a transport request');
+ directUpdate(song('Second','direct2'));assert.equal(hub.usesDirect(),true);
+ directUpdate(song('Third','direct3'));nativeUpdate({position:20});assert.equal(hub.state.title,'Third','old Windows data cannot roll back a fresh direct event');
+ nativeUpdate(song('Third','win3'));nativeUpdate(song('Fourth','win4'));assert.equal(hub.state.title,'Fourth');directUpdate(song('Fifth','direct5'));assert.equal(hub.state.title,'Fifth');assert.equal(hub.usesDirect(),true);
+});
+
+test('a new Spotify playback identity recovers a missed return, while a newer clock alone cannot revive stale data',()=>{
+ const listeners={},frames=[],ticks=[];let clock=1000,socket;
+ class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;}send(value){frames.push(JSON.parse(value));}}
+ const old={timestamp:1,playback_id:'old-playback',item:{uri:'spotify:track:old',name:'Old',metadata:{}}};
+ const player={data:old,addEventListener:(name,fn)=>listeners[name]=fn,isPlaying:()=>true,getProgress:()=>1000,getDuration:()=>180000};
+ const source=fs.readFileSync(require.resolve('../spotify-bridge/eclipse-island.js'),'utf8').replace('__ECLIPSE_PAIR_TOKEN__',token);
+ vm.runInNewContext(source,{Spicetify:{Player:player},WebSocket:Socket,Date:{now:()=>clock},setTimeout:()=>1,clearTimeout(){},setInterval:fn=>ticks.push(fn)});
+ const last=()=>frames.filter(p=>p.type==='state').at(-1);socket.onopen();listeners.songchange({data:{timestamp:2,playback_id:'new-playback',item:{uri:'spotify:track:new',name:'Fresh event',metadata:{}}}});
+ ticks[0]();clock+=60000;ticks[0]();assert.equal(last().title,'Fresh event');
+ player.data={...old,timestamp:3};ticks[0]();clock+=220;ticks[0]();assert.equal(last().title,'Fresh event');
+ player.data={...old,timestamp:4,playback_id:'return-playback'};ticks[0]();clock+=220;ticks[0]();assert.equal(last().title,'Old');assert.equal(last().bridgeVersion,'0.7.1');
+});
+
+test('Next requests a fresh Spotify snapshot without waiting for a background interval',async()=>{
+ const service=new SpotifyDirect(()=>{},x=>x,{port:0,token});service.start();await once(service.server,'listening');
+ const client=new WebSocket(`ws://127.0.0.1:${service.server.address().port}/spotify?token=${token}`);client.on('error',()=>{});let nextAccepted=false,revision=0,polls=0;
+ client.on('message',raw=>{const request=JSON.parse(raw);if(request.action==='next'){nextAccepted=true;client.send(JSON.stringify({type:'reply',id:request.id,ok:true}));}else if(request.action==='refresh'&&request.poll){if(nextAccepted)polls++;client.send(JSON.stringify(packet(++revision,nextAccepted?'Second':'First')));}});
+ try{await once(client,'open');await waitFor(()=>service.state.title==='First');assert.equal((await service.command('next')).ok,true);await waitFor(()=>service.state.title==='Second');assert.ok(polls>0);assert.equal(service.snapshotTimers.length,0);}finally{client.terminate();service.stop();}
+});
+
+test('Spotify bridge uses explicit idempotent pause and play methods even while its cached state lags',async()=>{const sockets=[],calls=[],frames=[];class Socket{static OPEN=1;constructor(){this.readyState=1;sockets.push(this);}send(value){frames.push(JSON.parse(value));}}let playing=true;const player={data:{item:{uri:'spotify:track:test',name:'Test',metadata:{artist_name:'Artist'}}},addEventListener(){},isPlaying:()=>true,getProgress:()=>0,getDuration:()=>1000,pause:()=>{playing=false;calls.push('pause');},play:()=>{playing=true;calls.push('play');},togglePlay:()=>{throw Error('Toggle must not be used');}};const source=fs.readFileSync(require.resolve('../spotify-bridge/eclipse-island.js'),'utf8').replace('__ECLIPSE_PAIR_TOKEN__',token);vm.runInNewContext(source,{Spicetify:{Player:player},WebSocket:Socket,Date,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,console});for(const [i,action]of ['pause','pause','play','play'].entries()){await sockets[0].onmessage({data:JSON.stringify({type:'command',id:i+1,action})});assert.equal(playing,action==='play');assert.ok(frames.some(x=>x.type==='reply'&&x.id===i+1&&x.ok));}assert.deepEqual(calls,['pause','pause','play','play']);});

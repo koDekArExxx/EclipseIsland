@@ -3,7 +3,11 @@ const readline=require('node:readline');
 const {spawn}=require('node:child_process');
 class TransferMonitor{
  constructor(onUpdate,options={}){this.onUpdate=onUpdate;this.spawn=options.spawn||spawn;this.platform=options.platform||process.platform;this.state={items:[],supported:this.platform==='win32',status:'off'};this.now=options.now||(()=>performance.now());this.potentialHidden=new Set();}
- publish(patch){this.state={...this.state,...patch};this.onUpdate(this.state);}
+ publish(patch){
+  const next={...this.state,...patch},key=JSON.stringify(next);
+  this.state=next;if(key===this.publishedKey)return;
+  this.publishedKey=key;this.onUpdate(this.state);
+ }
  configure(enabled){this.enabled=enabled;if(!enabled){this.stop();return;}if(this.child||this.platform!=='win32')return;
   const script=path.join(__dirname,'transfers.ps1').replace('app.asar'+path.sep,'app.asar.unpacked'+path.sep);
   const child=this.spawn(path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script],{windowsHide:true,stdio:['pipe','pipe','pipe']});this.child=child;this.publish({status:'connecting',error:null});

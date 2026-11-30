@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, Tray, Menu, nativeImage, shell, clipboard, dialog, net, desktopCapturer, protocol, ClipboardItem } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, Tray, Menu, nativeImage, shell, clipboard, dialog, net, desktopCapturer, protocol, ClipboardItem, session, powerMonitor } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const appIconPath=path.join(__dirname.replace('app.asar','app.asar.unpacked'),'../src/eclipse.ico');
@@ -17,6 +17,19 @@ const { configureAutostart } = require('./autostart.cjs');
 const { refreshLauncher } = require('./launcher-update.cjs');
 const { searchCities, getWeather, useWeatherFetch, configureWeatherCache } = require('./weather.cjs');
 const { MediaHub } = require('./media-hub.cjs');
+const { Lyrics } = require('./lyrics.cjs');
+const {createNetworkFetch}=require('./network-fetch.cjs');
+const {createWindowsFetch}=require('./windows-https.cjs');
+const {createNetworkJournal}=require('./network-journal.cjs');
+const runtimeRevision='1.1.2-voice-hearing-fix';
+const {SystemVolume}=require('./system-volume.cjs');
+const systemVolume=new SystemVolume();
+let appFetch;
+const { Crosshair } = require('./crosshair.cjs');
+let lyrics,crosshair,voice;
+const {VoiceControl}=require('./voice.cjs');
+const {CapturePower}=require('./capture-power.cjs');
+let capturePower,captureDesktopSuspended=false;
 const { registerMediaShortcuts } = require('./media-shortcuts.cjs');
 const { CaptureController } = require('./capture.cjs');
 const { TransferMonitor } = require('./transfers.cjs');
@@ -42,11 +55,13 @@ let autostart={ok:true,supported:process.platform==='win32',enabled:false,error:
 let tools, dashboard, overlay, tray, media, settings, settingsPath, weatherTimer, spotifySetup, capture, replay, transfers, downloads, overlayVisibility, activityLeaseTimer;
 let transferState={items:[],status:'off',supported:process.platform==='win32'}, downloadsState={items:[],recent:[],status:'ready',supported:true}, overlayHeartbeat=0,overlayTransferIds=[];
 let recordWasActive=false;
-let waitingForCaptureQuit=false,captureHotkeys=[];
+let waitingForCaptureQuit=false,captureHotkeys=[],captureStartIntent=null;
 let quitting = false, ignored = false, rect = {x:120,y:24,width:360,height:64};
 let weather = {status:'empty'}, mediaState = {available:false,reason:'Подключаем медиасервис…'}, weatherGeneration = 0;
 let shortcuts = {expand:false,visibility:false,mediaPrevious:false,mediaNext:false,mediaPause:false};
 let mediaShortcuts;
+let compactWindowWidth=600,compactShrinkTimer;
+function availableOverlayWidth(){const display=screen.getAllDisplays().find(d=>d.id===settings?.monitor)||screen.getPrimaryDisplay();return Math.max(240,display.bounds.width-24);}
 let overlayProtection=false,protectionOverrides=0;
 function applyOverlayProtection(value){overlayProtection=!!value;if(overlay&&!overlay.isDestroyed())overlay.setContentProtection(protectionOverrides?false:overlayProtection);}
 let lastShape='', shapeAvailable=true, fallbackHitTimer;
@@ -59,22 +74,23 @@ function completionSound(kind){
 }
 const completionNotices=new CompletionNotices(completionSound);
 function saveSettings() {const tmp=settingsPath+'.tmp';fs.writeFileSync(tmp,JSON.stringify(settings,null,2));fs.renameSync(tmp,settingsPath);}
-function positionOverlay() {
+function positionOverlay({geometryOnly=false}={}) {
   if(!overlay || overlay.isDestroyed())return;
   // Returning from user Hide must not reuse a native surface that ignored mouse
   // events. Screenshot suspension owns its separate release lifecycle.
-  if(settings.enabled&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){resetOverlayAfterSelection();return;}
+  if(!geometryOnly&&settings.enabled&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){resetOverlayAfterSelection();return;}
   const displays = screen.getAllDisplays();
   const display = displays.find(d=>d.id === settings.monitor) || screen.getPrimaryDisplay();
   const {x,y,width,height}=display.bounds;
   const top=Math.min(settings.offset,Math.max(0,height-80));
-  const w=Math.min(600,width),h=Math.min(760,height-top);
+  const w=Math.min(compactWindowWidth,width),h=Math.min(760,height-top);
   const bounds={x:Math.round(x+(width-w)/2),y:y+top,width:w,height:h};
+  overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
   const previous=overlay.getBounds();
   if(Object.keys(bounds).some(key=>bounds[key]!==previous[key]))overlay.setBounds(bounds);
   lastShape='';clipOverlay();
   overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
-  overlayVisibility?.set(settings.enabled,settings.reducedMotion);
+  if(!geometryOnly)overlayVisibility?.set(settings.enabled,settings.reducedMotion);
 }
 function applyMaterials(){
   // Never apply a native background material to a transparent window.
@@ -100,7 +116,7 @@ function startHitFallback(){
     if(next!==ignored){overlay.setIgnoreMouseEvents(next,{forward:true});ignored=next;}
   },100);
 }
-function syncView(window){if(window.isDestroyed())return;window.webContents.send('state',{type:'view-visible',value:true});window.webContents.send('state',{type:'snapshot',value:{settings,weather,media:mediaState,autostart,spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState},sequence:delivery.sent(window.webContents.id)});}
+function syncView(window){if(window.isDestroyed())return;window.webContents.send('state',{type:'view-visible',value:true});window.webContents.send('state',{type:'snapshot',value:{settings,weather,voice:voice?.snapshot(),lyrics:lyrics?.state,media:mediaState,autostart,spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState},sequence:delivery.sent(window.webContents.id)});}
 function restoreOverlayInteraction(){
  if(quitting||!settings?.enabled||!overlay||overlay.isDestroyed())return;
  overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
@@ -158,7 +174,7 @@ async function refreshWeather(force=false) {
 function registerIPC() {
   const handle=(channel,fn)=>ipcMain.handle(channel,(event,...args)=>{if(!trusted(event))throw new Error('Unknown sender');return fn(...args);});
   const listen=(channel,fn)=>ipcMain.on(channel,(event,...args)=>{if(trusted(event))fn(event,...args);});
-  handle('init',()=>({settings,weather,media:mediaState,nativeBlur,autostart,platform:process.platform,version:app.getVersion(),spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState,shortcuts,monitors:screen.getAllDisplays().map((d,i)=>({id:d.id,label:d.label || `Экран ${i+1}`}))}));
+  handle('init',()=>({settings,weather,voice:voice?.snapshot(),overlayWidthLimit:availableOverlayWidth(),lyrics:lyrics?.state,media:mediaState,nativeBlur,autostart,platform:process.platform,version:app.getVersion(),spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState,shortcuts,monitors:screen.getAllDisplays().map((d,i)=>({id:d.id,label:d.label || `Экран ${i+1}`}))}));
   handle('settings:save',input=>{
     const next=sanitize(input);const previous=settings;
     const startupChanged=next.autoLaunch!==previous.autoLaunch;
@@ -168,12 +184,14 @@ function registerIPC() {
     if(['enabled','topmost','offset','monitor'].some(key=>next[key]!==previous[key]))positionOverlay();
     if(next.uiRenderer!==previous.uiRenderer||next.advancedTheme!==previous.advancedTheme||next.cardRadius!==previous.cardRadius||(next.blur>0)!==(previous.blur>0))applyMaterials();
     if(next.mediaSource!==previous.mediaSource)media?.setSource(next.mediaSource);
+    lyrics?.update(settings.showLyrics,mediaState);crosshair?.configure(settings);if(next.voiceEnabled!==previous.voiceEnabled||next.voiceMicrophone!==previous.voiceMicrophone)voice?.configure(settings.voiceEnabled,settings.voiceMicrophone);
     transfers?.configure(settings.showTransfers);
     if(next.showDownloads!==previous.showDownloads){if(next.showDownloads)downloads?.start();else downloads?.stop();}
     if(!settings.replaceTransferWindow||!settings.showTransfers)transfers?.lease(false);
     tools?.updatePreviewTheme();capture?.updatePreviewTheme();broadcast('settings',settings);if(startupChanged)broadcast('autostart',autostart);return settings;
   });
   handle('launcher:processes',()=>tools.listProcesses().catch(error=>({ok:false,error:error.message})));
+  listen('island:compact-width',(event,value)=>{if(event.sender!==overlay?.webContents||!Number.isFinite(value))return;const next=Math.max(600,Math.min(availableOverlayWidth()+8,Math.ceil(value)));clearTimeout(compactShrinkTimer);if(next<compactWindowWidth)compactShrinkTimer=setTimeout(()=>{compactWindowWidth=next;positionOverlay({geometryOnly:true});},750);else if(next!==compactWindowWidth){compactWindowWidth=next;positionOverlay({geometryOnly:true});}});
   listen('island:input-ready',(event,epoch)=>{if(event.sender===overlay?.webContents&&Number.isSafeInteger(epoch))overlayVisibility?.inputReady(epoch);});
   listen('island:focus-input',(event,value)=>{if(event.sender===overlay?.webContents&&settings.enabled){overlay.setFocusable(!!value);if(value)overlay.focus();}});
   handle('launcher:action',async(action,id,value)=>{try{return await tools.launcher(action,id,value,dashboard?.isVisible()?dashboard:undefined);}catch(error){return {ok:false,error:error.message};}});
@@ -189,10 +207,14 @@ function registerIPC() {
     weather={status:'empty'};broadcast('settings',settings);return refreshWeather();
   });
   handle('weather:refresh',()=>refreshWeather(true));
+  handle('lyrics:retry',()=>{if(!settings.showLyrics)return {ok:false,error:'Включите текст песни в настройках музыки'};lyrics.update(true,mediaState,{force:true});return {ok:true};});
   handle('media:command',(action,seconds)=>media.command(action,seconds));
+  handle('system:volume',delta=>systemVolume.adjust(delta));
+  handle('voice:devices',refresh=>voice?.devices(refresh===true)||{ok:false,items:[],error:'Микрофоны доступны в Windows x64'});
+  handle('voice:retry',()=>settings.voiceEnabled?voice?.restart():voice?.snapshot());
   handle('capture:action',recordAction);
   handle('capture:sources',()=>capture?capture.sources():[]);
-  handle('capture:save',async patch=>{if(!capture)throw Error('Настройка записи доступна в Windows');const value=await capture.save(patch);await replay?.configure(capture.store.settings,!capture.current);configureCaptureShortcuts();return value;});
+  handle('capture:save',async patch=>{if(!capture)throw Error('Настройка записи доступна в Windows');const value=await capture.save(patch);await replay?.configure(capture.store.settings,!capture.current&&!captureDesktopSuspended);configureCaptureShortcuts();return value;});
   handle('transfers:action',(action,id)=>{const result=transfers?.command(action,id)||{ok:false,error:'Операция недоступна'};if(action==='cancel'&&result.ok)completionNotices.cancel(id);return result;});
   listen('activities:heartbeat',(event,ids)=>{if(event.sender===overlay?.webContents){overlayHeartbeat=performance.now();overlayTransferIds=Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&/^\d+$/.test(x)).slice(0,12):[];transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&settings.enabled&&!!overlay?.isVisible()&&transferState.status==='ready',overlayTransferIds);}});
   handle('capture:folder',()=>capture?.folder(dashboard));
@@ -212,10 +234,18 @@ function registerIPC() {
   });
 }
 async function recordAction(action,id){
+ if(action==='replay-retry')return replay?.retryFailed()||{ok:false,error:'Повтор доступен в Windows'};
  if(action==='replay-save')return replay?.requestSave()||{ok:false,error:'Повтор доступен в Windows'};
  if(!capture)return {ok:false,error:'Запись доступна в Windows'};
- if(action==='start')await replay?.suspend();
- const result=await capture.action(action,id);if(action==='start'&&!capture.current&&!waitingForCaptureQuit)replay?.configure(capture.store.settings,true);return result;
+ if(action==='start'){
+  if(captureDesktopSuspended)return {ok:false,error:'Разблокируйте Windows, чтобы начать запись'};
+  if(captureStartIntent||capture.current||capture.starting)return {ok:false,error:'Запись уже идёт или запускается'};
+  const intent={cancelled:false};captureStartIntent=intent;
+  try{await replay?.suspend();if(intent.cancelled||waitingForCaptureQuit||quitting||captureDesktopSuspended)return {ok:false,error:'Запуск записи отменён'};return await capture.action(action,id);}
+  finally{if(captureStartIntent===intent)captureStartIntent=null;if(!capture.current&&!waitingForCaptureQuit&&!quitting&&!captureDesktopSuspended)replay?.configure(capture.store.settings,true);}
+ }
+ if(action==='stop'&&captureStartIntent)captureStartIntent.cancelled=true;
+ return capture.action(action,id);
 }
 function showCaptureDashboard(){
   createDashboard();const target=dashboard;const send=()=>{if(target&&!target.isDestroyed())target.webContents.send('state',{type:'capture-panel'});};
@@ -225,7 +255,7 @@ function configureCaptureShortcuts(){
   if(!capture)return;
   for(const accelerator of captureHotkeys)globalShortcut.unregister(accelerator);captureHotkeys=[];
   const config=capture.store.settings;
-  shortcuts.record=globalShortcut.register(config.hotkey,()=>{recordAction(capture.current?'stop':'start').catch(error=>console.error('Capture',error.message));});
+  shortcuts.record=globalShortcut.register(config.hotkey,()=>{recordAction(capture.current||capture.starting||captureStartIntent?'stop':'start').catch(error=>console.error('Capture',error.message));});
   shortcuts.capturePanel=globalShortcut.register(config.panelHotkey,()=>{if(settings.enabled&&overlay&&!overlay.isDestroyed()){positionOverlay();overlay.webContents.send('state',{type:'capture-panel'});}else showCaptureDashboard();});
   shortcuts.replay=globalShortcut.register(config.replayHotkey,()=>{const result=replay?.requestSave();if(result?.ok===false)broadcast('replay',{...replay.snapshot(),error:result.error});});
   if(shortcuts.replay)captureHotkeys.push(config.replayHotkey);
@@ -249,7 +279,11 @@ if(!app.requestSingleInstanceLock()){
   app.on('second-instance',(_event,argv=[])=>{if(app.isReady()&&!argv.includes('--autostart'))createDashboard();});
   app.whenReady().then(()=>{
     app.setAppUserModelId('app.eclipseisland.desktop');
-    if(net?.fetch)useWeatherFetch?.((url,options)=>net.fetch(url,options));
+    const journal=createNetworkJournal(preferencesDirectory);
+    console.info('EclipseIsland '+runtimeRevision+' · журнал HTTPS: '+journal.file);
+    session?.defaultSession?.webRequest?.onErrorOccurred?.(details=>{try{const u=new URL(details.url);if(u.protocol==='https:')journal.record({host:u.host,transport:'chromium-session',code:details.error});}catch{}});
+    appFetch=createNetworkFetch({fallbackFetch:process.platform==='win32'?createWindowsFetch({platform:'win32'}):undefined,chromiumFetch:process.platform!=='win32'&&net?.fetch?((url,options)=>net.fetch(url,options)):undefined,onFailure:value=>journal.record(value),cooldown:process.platform==='win32'?30000:300000});
+    useWeatherFetch?.(appFetch);
     configureWeatherCache?.(preferencesDirectory);
     refreshLauncher(app).catch(error=>console.error('Launcher update',error.code||error.message));
     settingsPath=path.join(app.getPath('userData'),'settings.json');
@@ -258,7 +292,7 @@ if(!app.requestSingleInstanceLock()){
     }
     autostart=configureAutostart(app,settings.autoLaunch);
     if(process.platform==='win32'){
-      capture=new CaptureController({app,BrowserWindow,desktopCapturer,dialog,shell,protocol,ipcMain,screen},preferencesDirectory,value=>{broadcast('capture',value);if(recordWasActive&&!value.active&&!waitingForCaptureQuit)replay?.configure(capture.store.settings,true);recordWasActive=value.active;},config=>{
+      capture=new CaptureController({app,BrowserWindow,desktopCapturer,dialog,shell,protocol,ipcMain,screen},preferencesDirectory,value=>{broadcast('capture',value);if(recordWasActive&&!value.active&&!waitingForCaptureQuit&&!captureDesktopSuspended)replay?.configure(capture.store.settings,true);recordWasActive=value.active;},config=>{
         applyOverlayProtection(config?.excludeIsland);
         if(config?.hideSettings&&dashboard&&!dashboard.isDestroyed())dashboard.hide();
       },{getTheme:()=>settings,restoreOverlay:restoreOverlayInteraction});
@@ -275,6 +309,16 @@ if(!app.requestSingleInstanceLock()){
       const includeIsland=!config.excludeIsland;if(includeIsland){protectionOverrides++;try{applyOverlayProtection(overlayProtection);}catch{}}
       let restored=false;return ()=>{if(restored)return;restored=true;try{if(hiddenDashboard&&!hiddenDashboard.isDestroyed())hiddenDashboard.setOpacity(1);}catch{}try{if(includeIsland){protectionOverrides--;applyOverlayProtection(overlayProtection);}}finally{resume?.();}};
     }});
+    lyrics=new Lyrics(value=>broadcast('lyrics',value),{fetch:appFetch,cacheFile:path.join(preferencesDirectory,'lyrics-cache.json')});
+    crosshair=new Crosshair({BrowserWindow,screen,ipcMain});crosshair.configure(settings);
+    voice=new VoiceControl(preferencesDirectory,value=>broadcast('voice',value),async action=>{
+      if(action==='louder'||action==='quieter')return systemVolume.adjust(action==='louder'?5:-5);
+      if(['pause','play','next','previous'].includes(action))return media?.command(action)||{ok:false,error:'Плеер недоступен'};
+      if(action==='replay')return recordAction('replay-save');
+      if(action==='record-start'){if(capture?.current||capture?.starting||captureStartIntent)return {ok:false,error:'Запись уже идёт или запускается'};recordAction('start').catch(error=>voice?.publish({actionError:error.message}));return {ok:true};}
+      if(action==='record-stop'){if(!capture?.current&&!capture?.starting&&!captureStartIntent)return {ok:false,error:'Запись не запущена'};recordAction('stop').catch(error=>voice?.publish({actionError:error.message}));return {ok:true};}
+      return {ok:false,error:'Неизвестная команда'};
+    });
     registerIPC();createOverlay();if(!launchedAtLogin)createDashboard();
     const icon=process.platform==='win32'?appIconPath:nativeImage.createFromPath(path.join(__dirname,'../src/eclipse-logo.png'));
     tray=new Tray(icon);tray.setToolTip('EclipseIsland');
@@ -283,7 +327,7 @@ if(!app.requestSingleInstanceLock()){
       {label:'Быстрый запуск',click:()=>showToolsPanel('launcher')},
       {label:'Скриншот области',click:()=>tools.screenshot('area')},
       {label:'Скриншот экрана',click:()=>tools.screenshot('screen')},
-      ...(capture?[{label:'Запись экрана',click:showCaptureDashboard},{label:'Начать / остановить запись',click:()=>{recordAction(capture.current?'stop':'start').catch(error=>console.error(error.message));}}]:[]),
+      ...(capture?[{label:'Запись экрана',click:showCaptureDashboard},{label:'Начать / остановить запись',click:()=>{recordAction(capture.current||capture.starting||captureStartIntent?'stop':'start').catch(error=>console.error(error.message));}}]:[]),
       {label:'Показать / скрыть остров',click:()=>{settings.enabled=!settings.enabled;saveSettings();positionOverlay();broadcast('settings',settings);}},
       {type:'separator'}, {label:'Выйти из EclipseIsland',click:()=>app.quit()}
     ]));tray.on('double-click',createDashboard);
@@ -292,24 +336,26 @@ if(!app.requestSingleInstanceLock()){
     shortcuts.screenshotArea=globalShortcut.register('CommandOrControl+Alt+S',()=>tools.screenshot('area'));
     shortcuts.screenshotScreen=globalShortcut.register('CommandOrControl+Alt+P',()=>tools.screenshot('screen'));
     shortcuts.launcher=globalShortcut.register('CommandOrControl+Alt+L',()=>showToolsPanel('launcher'));
-    media=new MediaHub(value=>{mediaState={...mediaState,...value};mediaShortcuts?.update(media.state);broadcast('media',value);},artwork=>{
+    media=new MediaHub(value=>{mediaState={...mediaState,...value};lyrics?.update(settings.showLyrics,mediaState);mediaShortcuts?.update(media.state);broadcast('media',value);},artwork=>{
       const image=nativeImage.createFromDataURL(artwork);if(image.isEmpty())return null;
       const {width,height}=image.getSize();const small=Math.max(width,height)>320?image.resize(width>=height?{width:320}:{height:320}):image;
       return 'data:image/jpeg;base64,'+small.toJPEG(88).toString('base64');
-    },settings.mediaSource,{direct:{token:readToken(path.join(preferencesDirectory,'spotify-bridge.json')),fetch:net?.fetch?((url,options)=>net.fetch(url,options)):undefined}});media.start();
+    },settings.mediaSource,{direct:{token:readToken(path.join(preferencesDirectory,'spotify-bridge.json')),fetch:appFetch}});media.start();
     mediaShortcuts=registerMediaShortcuts(globalShortcut,media,error=>console.error('Media shortcut',error));
     Object.assign(shortcuts,mediaShortcuts.shortcuts);broadcast('shortcuts',shortcuts);
     capture?.refresh().catch(error=>console.error('Recording history',error.code||error.message));
+    capturePower=new CapturePower(powerMonitor,{restricted:value=>{captureDesktopSuspended=value;if(value&&captureStartIntent)captureStartIntent.cancelled=true;},stopRecording:()=>capture?.stop(),suspendReplay:()=>replay?.configure(capture.store.settings,false),resumeReplay:()=>!quitting&&!waitingForCaptureQuit&&!capture?.current?replay?.configure(capture.store.settings,true):undefined,onError:error=>console.warn('Capture power transition:',error?.message||'failed')});
     replay?.configure(capture.store.settings,true);
-    configureCaptureShortcuts();transfers?.configure(settings.showTransfers);if(settings.showDownloads)downloads?.start();
+    voice.configure(settings.voiceEnabled,settings.voiceMicrophone);configureCaptureShortcuts();transfers?.configure(settings.showTransfers);if(settings.showDownloads)downloads?.start();
     activityLeaseTimer=setInterval(()=>transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&settings.enabled&&!!overlay?.isVisible()&&performance.now()-overlayHeartbeat<2000&&transferState.status==='ready',overlayTransferIds),500);
     spotifySetup.run().catch(error=>console.error('Spotify setup failed',error.code||error.message));
     refreshWeather();weatherTimer=setInterval(refreshWeather,15*60*1000);
     screen.on('display-metrics-changed',positionOverlay);screen.on('display-removed',positionOverlay);screen.on('display-added',positionOverlay);
   });
   app.on('before-quit',event=>{
+    if(captureStartIntent)captureStartIntent.cancelled=true;
     if(capture?.current||replay?.window||replay?.saving){event.preventDefault();if(!waitingForCaptureQuit){waitingForCaptureQuit=true;Promise.all([capture?.stop(),replay?.configure(capture.store.settings,false)]).finally(()=>app.quit());}return;}
-    quitting=true;tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
+    quitting=true;capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
   app.on('window-all-closed',()=>{});
   app.on('activate',()=>{if(app.isReady())createDashboard();});
 }
