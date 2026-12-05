@@ -37,9 +37,10 @@ test('system window hiding is independent of showing progress and survives saves
  assert.equal(sanitize({...s,transferDetails:false}).replaceTransferWindow,false);
 });
 
-test('removed horizontal position preferences are ignored while original monitor and top offset remain',()=>{
+test('unrecognized legacy position is ignored while original monitor and top offset remain',()=>{
   const value=sanitize({islandPosition:'right',leftOffset:36,rightOffset:90,offset:42,monitor:2});
-  for(const key of ['islandPosition','leftOffset','rightOffset']) assert.equal(Object.hasOwn(value,key),false);
+  for(const key of ['leftOffset','rightOffset']) assert.equal(Object.hasOwn(value,key),false);
+  assert.equal(value.islandPosition,null);
   assert.equal(value.offset,42);assert.equal(value.monitor,2);
 });
 
@@ -60,4 +61,9 @@ test('old independent accent mismatch follows selected common color; explicit se
  assert.equal(model.syncIslandAccent({...model.DEFAULTS,...old}).islandAccent,fixed.islandAccent);
  assert.equal(model.themePatch({islandAccent:'#ff0000'}).separateIslandAccent,true);
  assert.equal(model.themePatch({accent:'blue'}).separateIslandAccent,false);
+});
+
+test('visibility rules accept and deduplicate only absolute Windows executable paths',()=>{
+  const hiddenInApps=['C:/Apps/Telegram.exe','c:/apps/TELEGRAM.EXE','C:/Apps/AyuGram.exe','relative.exe','C:/something.txt'];
+  assert.deepEqual(sanitize({hiddenInApps}).hiddenInApps,['C:/Apps/Telegram.exe','C:/Apps/AyuGram.exe']);
 });

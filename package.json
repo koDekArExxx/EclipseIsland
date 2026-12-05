@@ -1,6 +1,6 @@
 {
   "name": "eclipse-island",
-  "version": "1.1.2",
+  "version": "1.1.8",
   "description": "EclipseIsland — a floating island for Windows",
   "author": "EclipseIsland",
   "license": "MIT",
@@ -38,6 +38,7 @@
       "package.json"
     ],
     "asarUnpack": [
+      "electron/system-hardware.ps1",
       "electron/media-bridge.ps1",
       "electron/native/**/*",
       "spotify-bridge/**/*",
@@ -89,7 +90,7 @@
   "dependencies": {
     "ws": "^8.23.0"
   },
-  "nativeMediaVersion": "0.11.11",
+  "nativeMediaVersion": "0.11.14",
   "overrides": {
     "minimatch@>=7.0.0 <11.0.1": "11.0.1"
   }

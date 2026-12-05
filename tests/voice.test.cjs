@@ -35,3 +35,11 @@ test('every advertised synonym routes only with Eclipse and rejects negation or 
   }
  }
 });
+
+test('full track phrases and commands to show or hide the island route to actions',()=>{
+  const {actions}=require('../src/voice-commands.js');
+  assert.equal(actions['следующий трек'],'next');
+  assert.equal(actions['предыдущий трек'],'previous');
+  assert.equal(actions['скрыть остров'],'island-hide');
+  assert.equal(actions['покажи остров'],'island-show');
+});

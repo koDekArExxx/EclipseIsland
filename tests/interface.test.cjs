@@ -16,7 +16,7 @@ async function fixture(overlay=false){
   w.HTMLElement.prototype.scrollTo=function(){};
   w.island={volume:async delta=>{volumeCommands.push(delta);volumeLevel=Math.max(0,Math.min(100,volumeLevel+delta));return {ok:true,level:volumeLevel,muted:false};},launcherProcesses:async()=>({ok:true,items:[{id:'proc-1',name:'Spotify',title:'Музыка',target:'C:/Spotify.exe',pids:[17]},{id:'proc-2',name:'Editor',title:'Код',target:'C:/Editor.exe',pids:[20]}]}),focusInput:value=>toolCommands.push({type:'focus',value}),launcher:async(action,id,value)=>{toolCommands.push({type:'launcher',action,id,value});return action==='open-all'?{ok:true,launched:2,total:2}:{ok:true};},screenshot:async(action,id)=>{toolCommands.push({type:'screenshot',action,id});return {ok:true,copied:true};},toolsSettings:async patch=>{toolCommands.push({type:'settings',patch});initial.tools={...initial.tools,settings:{...initial.tools.settings,...patch}};listener({type:'tools',value:initial.tools});return {ok:true};},screenshotFolder:async()=>{toolCommands.push({type:'folder'});return {ok:true};},captureSources:async()=>[{id:'screen:1:0',name:'Экран 1',thumbnail:''}],captureSettings:async patch=>{captureSaves.push(patch);initial.capture={...initial.capture,settings:{...initial.capture.settings,...patch}};listener({type:'capture',value:initial.capture});return initial.capture;},capture:async(action,id)=>{captureCommands.push({action,id});if(action==='start')initial.capture={...initial.capture,active:true,status:'recording',elapsed:0};if(action==='pause')initial.capture={...initial.capture,status:initial.capture.status==='paused'?'recording':'paused'};if(action==='stop')initial.capture={...initial.capture,active:false,status:'idle',recent:[{id:'a'.repeat(32),name:'EclipseIsland-Test.webm',bytes:1024,createdAt:1000,duration:12}]};listener({type:'capture',value:initial.capture});return initial.capture;},transfer:async(action,id)=>{transferCommands.push({action,id});return {ok:true};},activityHeartbeat:ids=>heartbeats.push(ids),mediaApplied:sequence=>applied.push(sequence),init:async()=>initial,on:fn=>{listener=fn;},save:async value=>{saved=value;return value;},media:async(action,seconds)=>{commands.push({action,seconds});return {ok:true};},bounds:()=>{},cities:async()=>({ok:true,items:[{name:'Москва',country:'Россия',latitude:55.75,longitude:37.61}]}),selectCity:async()=>{},refreshWeather:async()=>{},showSettings:page=>toolCommands.push({type:'show-settings',page}),minimize:()=>{},close:()=>{},quit:()=>{}};
   // Execute the actual renderer modules in one lexical scope; no browser or network is used.
-  const bundle=['icons.js','model.js','browser-api.js','audio.js','controls.js','crosshair-core.js','crosshair-editor.js','lyrics-core.js','media-seek.js','voice-commands.js','app.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')+(name==='model.js'?'\nconst esc=escapeHTML;const escape=escapeHTML;':'')).join('\n');
+  const bundle=['winter.js','icons.js','model.js','browser-api.js','audio.js','controls.js','crosshair-core.js','crosshair-editor.js','lyrics-core.js','media-seek.js','voice-commands.js','app.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8').replace(/^import .*;\s*$/gm,'').replace(/^export /gm,'')+(name==='model.js'?'\nconst esc=escapeHTML;const escape=escapeHTML;':'')).join('\n');
   w.eval(bundle);await sleep(40);
   return {dom,w,document:w.document,commands,volumeCommands,applied,timers,captureCommands,captureSaves,transferCommands,heartbeats,toolCommands,emit:(type,value,sequence)=>listener({type,value,sequence}),saved:()=>saved};
 }
@@ -166,13 +166,17 @@ test('visible overlay updates immediately when Chromium reports it occluded',asy
     assert.ok(d.querySelector('.compact-clock'));assert.equal(d.querySelector('.compact-track'),null);
   }finally{f.dom.window.close();}
 });
-test('popup choices follow settings material independently from island material',async()=>{
+test('settings menus stay solid while previews keep their independent renderer',async()=>{
   const f=await fixture();const {document:d}=f;
   try{
     for(const mode of ['modern','liquid','frosted']){
       f.emit('settings',{...require('../electron/settings.cjs').defaults,uiRenderer:mode,islandRenderer:'liquid',sounds:false});
       d.querySelector('[data-setting="autoLaunch"]').parentElement.querySelector('button').click();
-      assert.equal(d.querySelector('.floating-menu').dataset.renderer,mode);assert.equal(d.querySelector('.island').dataset.renderer,'liquid');
+      assert.equal(d.querySelector('.floating-menu').dataset.renderer,'modern');assert.equal(d.querySelector('.island').dataset.renderer,'liquid');
+      assert.equal(d.querySelector('.winter-garland').getAttribute('aria-hidden'),'true');
+      assert.ok(d.querySelector('.winter-snow i'));
+      const links=[...d.querySelectorAll('.sidebar-telegram a')];
+      assert.deepEqual(links.map(link=>[link.href,link.target]),[['https://t.me/eclipseisland','_blank'],['https://t.me/eclipseislandbot','_blank']]);
       d.querySelector('[data-choice-value="true"]').click();
     }
   }finally{f.dom.window.close();}
@@ -230,7 +234,7 @@ test('technical setup panels stay hidden while player events keep updating the m
   d.querySelector('.sidebar [data-nav="about"]').click();
   assert.equal(d.querySelector('.about-card .version').textContent,'0.1.0');assert.equal(d.querySelector('.os-label'),null);
   const style=d.createElement('style');style.textContent=fs.readFileSync(path.join(root,'styles.css'),'utf8');d.head.append(style);
-  assert.equal(f.w.getComputedStyle(d.querySelector('.about-logo')).width,'64px');assert.equal(f.w.getComputedStyle(d.querySelector('.about-logo .icon')).width,'48px');
+  const mark=d.querySelector('img.about-logo');assert.equal(f.w.getComputedStyle(mark).width,'64px');assert.equal(mark.getAttribute('src'),'eclipse-logo.png');assert.equal(d.querySelector('img.brand-logo').getAttribute('src'),'eclipse-logo.png');
  }finally{f.dom.window.close();}
 });
 
@@ -243,7 +247,7 @@ test('track changes replace the cover, duration and seek range for every source 
    f.emit('media',{available:true,active:true,source,trackKey:first,title:'First',playing:false,duration:180,position:90,canSeek:true,artwork:'data:image/jpeg;base64,YQ=='});
    assert.equal(d.querySelector('[data-duration]').textContent,'3:00');assert.equal(d.querySelector('[data-seek]').max,'180');
    f.emit('media',{active:true,source,trackKey:next,title:'Next',playing:false});
-   assert.equal(d.querySelector('[data-duration]').textContent,'0:00');assert.equal(d.querySelector('[data-seek]').value,'0');assert.equal(d.querySelector('.cover-image'),null);
+   assert.equal(d.querySelector('[data-duration]').textContent,'—');assert.equal(d.querySelector('[data-seek]').value,'0');assert.equal(d.querySelector('.cover-image'),null);
    f.emit('media',{trackKey:next,position:12,duration:250,canSeek:true,artwork:'data:image/jpeg;base64,Yg==',artworkStatus:'ready'});
    assert.equal(d.querySelector('[data-duration]').textContent,'4:10');assert.equal(d.querySelector('[data-seek]').max,'250');assert.equal(d.querySelector('[data-seek]').value,'12');
    assert.equal(d.querySelector('.cover-image').getAttribute('src'),'data:image/jpeg;base64,Yg==');
@@ -342,7 +346,7 @@ test('desktop tools settings add app or folder, edit a title, and save the clipb
  }finally{f.dom.window.close();}
 });
 test('screenshot selection accepts reverse drags, waits for its frame, and cancels on Escape',async()=>{
- async function selector(){const dom=new JSDOM(fs.readFileSync(path.join(root,'screenshot-select.html'),'utf8'),{runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window,finished=[];let ready=0;w.screenshot={frame:async()=>({image:'data:image/png;base64,AA=='}),ready:()=>ready++,finish:value=>{assert.equal(captured,false,'release native pointer before finish IPC');finished.push(value)}};let captured=false;w.document.body.setPointerCapture=()=>{captured=true;};w.document.body.hasPointerCapture=()=>captured;w.document.body.releasePointerCapture=()=>{captured=false;};w.eval(fs.readFileSync(path.join(root,'model.js'),'utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync(path.join(root,'screenshot-select.js'),'utf8').replace(/^import .*;\s*$/gm,''));await sleep(1);w.document.querySelector('#frame').onload();return {dom,w,finished,ready:()=>ready};}
+ async function selector(){const dom=new JSDOM(fs.readFileSync(path.join(root,'screenshot-select.html'),'utf8'),{runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window,finished=[];let ready=0;w.screenshot={frame:async()=>({image:'data:image/png;base64,AA=='}),ready:()=>ready++,finish:value=>{assert.equal(captured,false,'release native pointer before finish IPC');finished.push(value)}};let captured=false;w.document.body.setPointerCapture=()=>{captured=true;};w.document.body.hasPointerCapture=()=>captured;w.document.body.releasePointerCapture=()=>{captured=false;};w.eval(fs.readFileSync(path.join(root,'winter.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'screenshot-select.js'),'utf8'));await sleep(1);w.document.querySelector('#frame').onload();return {dom,w,finished,ready:()=>ready};}
  const f=await selector();try{assert.equal(f.ready(),1);for(const [type,x,y]of [['pointerdown',700,500],['pointermove',100,80],['pointerup',100,80]])f.w.document.body.dispatchEvent(new f.w.MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0}));assert.deepEqual(JSON.parse(JSON.stringify(f.finished[0])),{x:100,y:80,width:600,height:420});f.w.document.dispatchEvent(new f.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(f.finished.length,1);}finally{f.dom.window.close();}
  const g=await selector();try{g.w.document.dispatchEvent(new g.w.KeyboardEvent('keydown',{key:'Escape'}));assert.equal(g.finished[0],null);}finally{g.dom.window.close();}
 });
@@ -535,4 +539,106 @@ test('voice settings display every supported synonym under its action',async()=>
    for(const phrase of group.aliases)assert.ok(rows[index].textContent.includes('«'+phrase+'»')||rows[index].textContent.includes('Эклипс, '+phrase),phrase);
   }
  }finally{f.dom.window.close();}
+});
+
+test('visibility rules use the running-process picker without adding a launcher entry',async()=>{
+  const f=await fixture();const d=f.document;
+  try{
+    d.querySelector('.sidebar [data-nav="island-rules"]').click();
+    d.querySelector('[data-process-open]').click();await sleep(20);
+    d.querySelector('[data-hide-add][data-entry-id="proc-1"]').click();await sleep(10);
+    assert.deepEqual(Array.from(f.saved().hiddenInApps),['C:/Spotify.exe']);
+    assert.equal(f.toolCommands.length,0);
+    assert.match(d.querySelector('[data-island-rules]').textContent,/Spotify\.exe/);
+    d.querySelector('[data-hide-remove]').click();await sleep(10);
+    assert.equal(f.saved().hiddenInApps.length,0);
+  }finally{f.dom.window.close();}
+});
+
+test('system monitor samples CPU and processes only on its settings page',async()=>{
+  const f=await fixture();const d=f.document;let calls=0;
+  try{
+    f.w.island.systemStats=async()=>{calls++;return {cpu:27,used:4*1024**3,total:8*1024**3,processes:[{pid:42,type:'Browser',cpu:12,memory:4096}]};};
+    d.querySelector('.sidebar [data-nav="system-stats"]').click();await sleep(70);
+    assert.equal(d.querySelector('[data-stat="cpu"]').textContent,'27%');
+    assert.match(d.querySelector('[data-stats-processes]').textContent,/Главный процесс42/);
+    assert.equal(calls,1);
+    d.querySelector('.sidebar [data-nav="overview"]').click();await sleep(40);
+    assert.equal(calls,1);
+  }finally{f.dom.window.close();}
+});
+
+test('system monitor saves on-screen metrics, side and individual colors',async()=>{
+  const f=await fixture();const d=f.document;
+  try{
+    d.querySelector('.sidebar [data-nav="system-stats"]').click();
+    d.querySelector('[data-setting="hudEnabled"]').click();
+    d.querySelector('[data-setting="hudCpu"]').click();
+    assert.equal(d.querySelector('[data-setting="hudFps"]'),null);
+    d.querySelector('[data-setting="hudGpu"]').click();
+    for(const [key,value] of [['hudSide','right'],['hudGpuColor','#3366aa']]){
+      const input=d.querySelector(`[data-setting="${key}"]`);
+      input.value=value;
+      input.dispatchEvent(new f.w.Event('change',{bubbles:true}));
+    }
+    await sleep(10);
+    assert.deepEqual(
+      [f.saved().hudEnabled,f.saved().hudCpu,f.saved().hudGpu,f.saved().hudSide,f.saved().hudGpuColor],
+      [true,false,true,'right','#3366aa']
+    );
+    d.querySelector('.sidebar [data-nav="overview"]').click();
+    assert.equal(d.querySelector('[data-setting="hudEnabled"]'),null);
+  }finally{f.dom.window.close();}
+});
+
+test('Telegram and AyuGram report known elapsed time without duration, then support seeking once the range arrives',async()=>{
+ const f=await fixture(),d=f.document;
+ try{
+  d.querySelector('.sidebar [data-nav="music"]').click();
+  for(const source of ['Telegram.exe','AyuGram.exe']){
+   const next={available:true,active:true,source,trackKey:source+'-track',title:'Track',playing:false,canSeek:false};
+   f.emit('media',{...next,duration:0,position:23});
+   const slider=d.querySelector('[data-seek]');
+   assert.equal(d.querySelector('[data-position]').textContent,'0:23');
+   assert.equal(d.querySelector('[data-duration]').textContent,'—');
+   assert.equal(slider.hidden,true);
+   assert.match(d.querySelector('[data-timeline-note]').textContent,/длительность/);
+
+   f.emit('media',{...next,position:24,duration:120});
+   assert.equal(slider.hidden,false);
+   assert.equal(slider.disabled,true);
+   assert.equal(slider.value,'24');
+
+   f.emit('media',{...next,position:25,duration:120,canSeek:true});
+   assert.equal(slider.disabled,false);
+   assert.equal(d.querySelector('[data-timeline-note]').hidden,true);
+   slider.value='75';
+   slider.dispatchEvent(new f.w.Event('change',{bubbles:true}));
+   await sleep(5);
+   assert.deepEqual(f.commands.at(-1),{action:'seek',seconds:75});
+  }
+  f.emit('media',{available:true,active:true,trackKey:'empty',duration:0,position:null,canSeek:false});
+  assert.equal(d.querySelector('[data-position]').textContent,'—');
+ }finally{f.dom.window.close();}
+});
+
+test('the position settings page opens the editor and resets the stored position and offset',async()=>{
+  const f=await fixture();const d=f.document,w=f.w;
+  let opens=0;
+  try{
+    w.island.editIslandPosition=async()=>{
+      opens++;
+      return {ok:true,settings:{...require('../electron/settings.cjs').defaults,islandPosition:{x:.8,y:.7}}};
+    };
+    d.querySelector('.sidebar [data-nav="island-position"]').click();
+    assert.equal(d.querySelector('#page-title').textContent,'Позиция острова');
+    d.querySelector('[data-edit-island-position]').click();
+    await sleep(5);
+    assert.equal(opens,1);
+    assert.equal(d.querySelector('[data-island-position-status]').textContent,'Выбрана вручную');
+    d.querySelector('[data-reset-island-position]').click();
+    await sleep(5);
+    assert.equal(f.saved().islandPosition,null);
+    assert.equal(f.saved().offset,18);
+  }finally{f.dom.window.close();}
 });

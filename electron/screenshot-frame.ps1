@@ -1,9 +1,4 @@
 param(
-    [Parameter(Mandatory=$true)][int]$X,
-    [Parameter(Mandatory=$true)][int]$Y,
-    [Parameter(Mandatory=$true)][int]$Width,
-    [Parameter(Mandatory=$true)][int]$Height,
-    [Parameter(Mandatory=$true)][ValidateSet(0,1)][int]$IncludeCursor,
     [Parameter(Mandatory=$true)][string]$OutputFile
 )
 $ErrorActionPreference = 'Stop'
@@ -13,6 +8,7 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 
 public static class EclipseScreenshot {
@@ -31,14 +27,22 @@ public static class EclipseScreenshot {
     [DllImport("user32.dll", SetLastError=true)] static extern bool GetCursorInfo(ref CURSORINFO info);
     [DllImport("user32.dll", SetLastError=true)] static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
     [DllImport("user32.dll", SetLastError=true)] static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int w, int h, uint step, IntPtr brush, uint flags);
+    [DllImport("dwmapi.dll")] static extern int DwmFlush();
     [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+
+    public static bool CanReadInputDesktop() {
+        CURSORINFO cursor = new CURSORINFO();
+        cursor.size = Marshal.SizeOf(typeof(CURSORINFO));
+        return GetCursorInfo(ref cursor) || Marshal.GetLastWin32Error() != 5;
+    }
 
     public static void Capture(int x, int y, int width, int height, bool includeCursor, string output) {
         // Per-monitor DPI aware: coordinates supplied by Electron are physical pixels.
         IntPtr previous = SetThreadDpiAwarenessContext(new IntPtr(-4));
         if (previous == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
         try {
-            using (Bitmap bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb)) {
+            DwmFlush();
+            using (Bitmap bitmap = new Bitmap(width, height, PixelFormat.Format32bppRgb)) {
                 using (Graphics graphics = Graphics.FromImage(bitmap)) {
                     IntPtr source = GetDC(IntPtr.Zero);
                     if (source == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -66,10 +70,38 @@ public static class EclipseScreenshot {
                         } finally { graphics.ReleaseHdc(dest); }
                     } finally { ReleaseDC(IntPtr.Zero, source); }
                 }
-                bitmap.Save(output, ImageFormat.Png);
+                BitmapData data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+                try {
+                    byte[] pixels = new byte[checked(width * height * 4)];
+                    int rowBytes = width * 4;
+                    if (data.Stride == rowBytes) {
+                        Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+                    } else {
+                        for (int row = 0; row < height; row++)
+                            Marshal.Copy(IntPtr.Add(data.Scan0, row * data.Stride), pixels, row * rowBytes, rowBytes);
+                    }
+                    // GDI's unused fourth byte needs to be opaque for Electron.
+                    for (int i = 3; i < pixels.Length; i += 4) pixels[i] = 255;
+                    File.WriteAllBytes(output, pixels);
+                } finally { bitmap.UnlockBits(data); }
             }
         } finally { SetThreadDpiAwarenessContext(previous); }
     }
 }
 '@
-[EclipseScreenshot]::Capture($X, $Y, $Width, $Height, ($IncludeCursor -eq 1), $OutputFile)
+[Console]::WriteLine('READY')
+while ($null -ne ($line = [Console]::ReadLine())) {
+    try {
+        if ($line -eq 'PROBE') {
+            if ([EclipseScreenshot]::CanReadInputDesktop()) { [Console]::WriteLine('ACCESSIBLE') }
+            else { [Console]::WriteLine('BLOCKED') }
+            continue
+        }
+        $parts = $line.Split(' ')
+        if ($parts.Length -ne 5) { throw 'Invalid capture request' }
+        [EclipseScreenshot]::Capture([int]$parts[0], [int]$parts[1], [int]$parts[2], [int]$parts[3], ($parts[4] -eq '1'), $OutputFile)
+        [Console]::WriteLine('OK')
+    } catch {
+        [Console]::WriteLine('ERROR')
+    }
+}

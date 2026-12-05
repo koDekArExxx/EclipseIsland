@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'">
+<title>EclipseIsland — Позиция острова</title>
+<link rel="stylesheet" href="island-position.css">
+<script defer src="island-position-core.js"></script>
+<script defer src="island-position.js"></script>
+</head><body>
+<div class="grid" aria-hidden="true"><i></i><b></b></div>
+<button type="button" class="island" aria-label="Переместить остров. Можно использовать клавиши со стрелками.">
+<img src="eclipse-logo.png" alt="" draggable="false"><span>EclipseIsland</span>
+</button>
+<section class="toolbar" aria-label="Редактор позиции">
+ <div><h1>Позиция острова</h1><p>Перетащите остров. У центра сработает магнит. Alt временно отключает привязку.</p></div>
+ <div class="buttons"><button type="button" id="reset">Сбросить</button><button type="button" id="cancel">Отмена</button><button type="button" id="save">Сохранить</button></div>
+</section>
+</body></html>

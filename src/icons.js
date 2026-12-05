@@ -1,4 +1,6 @@
 const paths = {
+  send:'<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
+  bot:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3m-4 9h.01m8 0h.01M9 16h6"/>',
   rocket:'<path d="M14 4c3-2 6-2 6-2s0 3-2 6l-8 8-4-4Z"/><path d="m9 9-4-1-3 3 5 2m8 2 1 4-3 3-2-5M5 16l-2 5 5-2"/><circle cx="16" cy="6" r="1"/>',
   camera:'<path d="M3 7h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/>',
   crop:'<path d="M6 2v16h16M2 6h16v16"/>',

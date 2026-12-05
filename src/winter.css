@@ -1,0 +1,73 @@
+:root{--winter-surface:#080808;--winter-card:#141414;--winter-line:#292929;--winter-text:#f2f2f2;--winter-muted:#a9a9a9;--winter-accent:#dfdfdf}
+.winter-garland,.winter-snow{position:absolute;inset:0;pointer-events:none}
+.winter-garland{height:60px;z-index:5;overflow:hidden}
+.winter-branch{
+  position:absolute;left:var(--x);top:calc(-12px + var(--drop));width:82px;height:53px;
+  transform:translateX(-50%) rotate(var(--angle));
+  background:linear-gradient(162deg,#09291f 24%,#125642 56%,#458273 80%);
+  clip-path:polygon(0 10%,55% 0,100% 10%,74% 26%,91% 34%,66% 38%,78% 52%,57% 51%,63% 74%,46% 65%,44% 100%,34% 70%,27% 82%,26% 59%,5% 71%,16% 52%,0 48%,18% 35%,3% 29%,21% 19%);
+}
+.winter-branch:nth-child(3n){background:linear-gradient(161deg,#09281d 19%,#245d49 57%,#d1e4dc 96%)}
+.winter-branch:nth-child(4n){transform:translateX(-50%) scaleX(-1) rotate(var(--angle))}
+.winter-wire{position:absolute;inset:-1px 0 auto;display:flex}
+.winter-wire i{flex:1;height:24px;border-bottom:1px solid #ad8b54;border-radius:0 0 58% 58%}
+.winter-light,.winter-ornament{position:absolute;left:var(--x);top:var(--drop);transform:translateX(-50%);border-radius:50%}
+.winter-light{width:3px;height:5px;background:#ffe5a7;box-shadow:0 0 7px 1px #ffc55b94}
+.winter-light:nth-of-type(3n){background:#e5f7ff;box-shadow:0 0 7px 1px #a4d5ffa0}
+.winter-ornament{
+  width:16px;height:16px;
+  background:radial-gradient(circle at 29% 26%,#fff9,transparent 28%),radial-gradient(circle at 40% 40%,var(--ball) 36%,#000 123%);
+  border:1px solid #fff4;box-shadow:0 3px 7px #000b;
+}
+.winter-ornament::before{content:'';position:absolute;bottom:100%;left:44%;width:2px;height:13px;background:#c4a26a}
+.winter-snow{z-index:4;overflow:hidden}
+.winter-snow i{
+  position:absolute;top:-18px;left:var(--x);font:var(--size)/1 "Segoe UI Symbol","DejaVu Sans",sans-serif;
+  color:#edf6ff;opacity:var(--opacity);
+  text-shadow:0 0 5px #b5d8ff80;
+  animation:winter-fall var(--duration) linear var(--phase) infinite;
+}
+.winter-snow i::before{content:"❄"}
+.reduced-motion .winter-snow,.fullscreen .winter-snow,.fullscreen .winter-garland,.fullscreen .winter-corners{display:none}
+@media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
+@keyframes winter-fall{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  50%{transform:translate3d(var(--drift),50dvh,0) rotate(50deg)}
+  100%{transform:translate3d(0,calc(100dvh + 18px),0) rotate(100deg)}
+}
+@media(max-width:750px){
+  .winter-branch{width:53px;height:44px}
+  .winter-garland{height:51px}
+  .winter-ornament{width:13px;height:13px}
+}
+
+.winter-corners{
+  position:absolute;inset:auto 0 0;height:44px;z-index:5;overflow:hidden;pointer-events:none;
+}
+.winter-corner{
+  position:absolute;bottom:0;width:clamp(103px,15vw,184px);height:44px;
+}
+.winter-corner-left{left:0}
+.winter-corner-right{right:0;transform:scaleX(-1)}
+.winter-drift{
+  position:absolute;bottom:-6px;left:-9px;width:calc(100% + 9px);height:26px;
+  clip-path:polygon(0 6%,12% 2%,23% 24%,32% 42%,44% 34%,55% 52%,65% 66%,80% 75%,91% 87%,100% 100%,0 100%);
+  background:linear-gradient(165deg,#eef8ff 23%,#becfe0 48%,#71899d 83%);
+}
+.winter-corner-right .winter-drift{
+  height:22px;clip-path:polygon(0 0,13% 13%,29% 42%,40% 29%,56% 44%,69% 71%,83% 84%,100% 100%,0 100%);
+}
+.winter-corner-sprig{
+  position:absolute;left:var(--x);bottom:var(--y);width:74px;height:25px;
+  transform-origin:left center;transform:rotate(var(--angle));
+  clip-path:polygon(0 44%,16% 39%,10% 12%,30% 32%,24% 4%,44% 29%,43% 0,58% 25%,66% 6%,68% 30%,100% 37%,74% 52%,77% 71%,61% 57%,56% 95%,44% 63%,36% 92%,28% 62%,17% 83%,16% 58%,0 67%);
+  background:linear-gradient(160deg,#d6e5e3 5%,#467f70 37%,#185343 58%,#0a2d24 84%);
+}
+.winter-corner-right .winter-corner-sprig:nth-of-type(3){transform:rotate(-30deg) scale(.8)}
+.winter-cone{
+  position:absolute;left:var(--x);bottom:var(--y);width:11px;height:15px;
+  transform:rotate(var(--angle));border-radius:52% 52% 44% 44%;
+  background:repeating-linear-gradient(31deg,transparent 0 2px,#e6b98766 2px 3px,transparent 3px 4px),
+             linear-gradient(125deg,#bd9164,#5a3b2b 82%);
+  border:1px solid #7d5842;box-shadow:0 2px 4px #071a1785;
+}

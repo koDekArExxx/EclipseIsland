@@ -93,3 +93,13 @@ test('replacement sessions of the same app invalidate old cover and identity eve
  bridge.accept({type:'artwork',trackKey:'Spotify\u001fSong\u001eold',artwork:art});assert.equal(bridge.state.artwork,null);
  assert.equal(bridge.state.title,'Song');
 });
+
+test('a valid elapsed position is republished after an unavailable media timeline',()=>{
+ const updates=[];
+ const bridge=new MediaBridge(value=>updates.push(value));
+ const packet={type:'media',available:true,active:true,trackKey:'telegram',source:'Telegram.exe',duration:0};
+ bridge.accept({...packet,position:23});
+ bridge.accept({...packet,position:null});
+ bridge.accept({...packet,position:23});
+ assert.deepEqual(updates.map(update=>update.position),[23,null,23]);
+});

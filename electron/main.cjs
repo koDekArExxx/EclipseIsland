@@ -21,12 +21,13 @@ const { Lyrics } = require('./lyrics.cjs');
 const {createNetworkFetch}=require('./network-fetch.cjs');
 const {createWindowsFetch}=require('./windows-https.cjs');
 const {createNetworkJournal}=require('./network-journal.cjs');
-const runtimeRevision='1.1.2-voice-hearing-fix';
+const runtimeRevision=app.getVersion();
 const {SystemVolume}=require('./system-volume.cjs');
 const systemVolume=new SystemVolume();
 let appFetch;
+const {SystemHud}=require('./system-hud.cjs');
 const { Crosshair } = require('./crosshair.cjs');
-let lyrics,crosshair,voice;
+let lyrics,crosshair,voice,systemHud;
 const {VoiceControl}=require('./voice.cjs');
 const {CapturePower}=require('./capture-power.cjs');
 let capturePower,captureDesktopSuspended=false;
@@ -37,6 +38,19 @@ const { DesktopTools } = require('./desktop-tools.cjs');
 const { ReplayController } = require('./replay.cjs');
 const { DownloadsMonitor } = require('./downloads-monitor.cjs');
 const { CompletionNotices } = require('./completion-notices.cjs');
+const {ForegroundMonitor}=require('./foreground-monitor.cjs');
+const {createSystemStats}=require('./system-stats.cjs');
+const sampleSystemStats=createSystemStats(app);
+const {IslandPositionEditor}=require('./island-position-editor.cjs');
+const {overlayFrame}=require('../src/island-position-core.js');
+let positionEditor;
+const {HardwareStats}=require('./hardware-stats.cjs');
+const hardwareStats=new HardwareStats();
+function systemStats(includeProcesses=true,metrics=[]){
+  const stats=sampleSystemStats(includeProcesses);
+  if(includeProcesses||metrics.some(key=>['disk','gpu','vram'].includes(key)))Object.assign(stats,hardwareStats.read());
+  return stats;
+}
 const { OverlayVisibility } = require('./overlay-visibility.cjs');
 protocol?.registerSchemesAsPrivileged([{scheme:'eclipse-recording',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true,corsEnabled:true}}]);
 const { readToken } = require('./spotify-direct.cjs');
@@ -50,8 +64,12 @@ app.setName('EclipseIsland');
 const preferencesDirectory=path.join(app.getPath('appData'),'EclipseIsland');
 fs.mkdirSync(preferencesDirectory,{recursive:true});
 app.setPath('userData',preferencesDirectory);
+const scratchDirectory=path.join(preferencesDirectory,'temp');
+fs.mkdirSync(scratchDirectory,{recursive:true});
+app.setPath('temp',scratchDirectory);
 const launchedAtLogin=process.argv.includes('--autostart');
 let autostart={ok:true,supported:process.platform==='win32',enabled:false,error:null};
+let foregroundMonitor;
 let tools, dashboard, overlay, tray, media, settings, settingsPath, weatherTimer, spotifySetup, capture, replay, transfers, downloads, overlayVisibility, activityLeaseTimer;
 let transferState={items:[],status:'off',supported:process.platform==='win32'}, downloadsState={items:[],recent:[],status:'ready',supported:true}, overlayHeartbeat=0,overlayTransferIds=[];
 let recordWasActive=false;
@@ -66,7 +84,7 @@ let overlayProtection=false,protectionOverrides=0;
 function applyOverlayProtection(value){overlayProtection=!!value;if(overlay&&!overlay.isDestroyed())overlay.setContentProtection(protectionOverrides?false:overlayProtection);}
 let lastShape='', shapeAvailable=true, fallbackHitTimer;
 const trusted = event => [dashboard,overlay].some(w => w && !w.isDestroyed() && w.webContents === event.sender);
-function broadcast(type, value) {for(const w of [dashboard,overlay]) if(w && !w.isDestroyed() && (!['media','capture','transfers','replay','tools','downloads','weather'].includes(type)||(w.isVisible()&&!w.isMinimized?.()&&(w!==overlay||settings?.enabled)))){const sequence=type==='media'&&('title' in value||'artwork' in value||'active' in value)?delivery.sent(w.webContents.id):undefined;w.webContents.send('state',{type,value,sequence});}}
+function broadcast(type, value) {for(const w of [dashboard,overlay]) if(w && !w.isDestroyed() && (!['media','capture','transfers','replay','tools','downloads','weather'].includes(type)||(w.isVisible()&&!w.isMinimized?.()&&(w!==overlay||wantsOverlay())))){const sequence=type==='media'&&('title' in value||'artwork' in value||'active' in value)?delivery.sent(w.webContents.id):undefined;w.webContents.send('state',{type,value,sequence});}}
 function completionSound(kind){
   if(!settings?.[kind+'Sound']||!settings.completionVolume)return;
   const target=[overlay,dashboard].find(w=>w&&!w.isDestroyed()&&!w.webContents.isLoading());
@@ -74,23 +92,28 @@ function completionSound(kind){
 }
 const completionNotices=new CompletionNotices(completionSound);
 function saveSettings() {const tmp=settingsPath+'.tmp';fs.writeFileSync(tmp,JSON.stringify(settings,null,2));fs.renameSync(tmp,settingsPath);}
+function wantsOverlay(){return !!settings?.enabled&&!foregroundMonitor?.hidden;}
+function setOverlayEnabled(enabled){
+  const previous=settings;
+  settings={...settings,enabled};
+  try{saveSettings();}catch(error){settings=previous;throw error;}
+  positionOverlay();broadcast('settings',settings);
+}
 function positionOverlay({geometryOnly=false}={}) {
   if(!overlay || overlay.isDestroyed())return;
   // Returning from user Hide must not reuse a native surface that ignored mouse
   // events. Screenshot suspension owns its separate release lifecycle.
-  if(!geometryOnly&&settings.enabled&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){resetOverlayAfterSelection();return;}
-  const displays = screen.getAllDisplays();
-  const display = displays.find(d=>d.id === settings.monitor) || screen.getPrimaryDisplay();
-  const {x,y,width,height}=display.bounds;
-  const top=Math.min(settings.offset,Math.max(0,height-80));
-  const w=Math.min(compactWindowWidth,width),h=Math.min(760,height-top);
-  const bounds={x:Math.round(x+(width-w)/2),y:y+top,width:w,height:h};
-  overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
+  if(!geometryOnly&&wantsOverlay()&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){resetOverlayAfterSelection();return;}
+  const display=screen.getAllDisplays().find(d=>d.id===settings.monitor)||screen.getPrimaryDisplay();
+  const bounds=overlayFrame(display,compactWindowWidth,settings.offset,settings.islandPosition,rect);
+  if(!geometryOnly)overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
   const previous=overlay.getBounds();
-  if(Object.keys(bounds).some(key=>bounds[key]!==previous[key]))overlay.setBounds(bounds);
-  lastShape='';clipOverlay();
-  overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
-  if(!geometryOnly)overlayVisibility?.set(settings.enabled,settings.reducedMotion);
+  if(Object.keys(bounds).some(key=>bounds[key]!==previous[key])){overlay.setBounds(bounds);lastShape='';}
+  clipOverlay();
+  if(!geometryOnly){
+    overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
+    overlayVisibility?.set(wantsOverlay(),settings.reducedMotion);
+  }
 }
 function applyMaterials(){
   // Never apply a native background material to a transparent window.
@@ -109,7 +132,7 @@ function startHitFallback(){
   if(fallbackHitTimer)return;
   fallbackHitTimer=setInterval(()=>{
     if(!overlay||overlay.isDestroyed()||!overlay.isVisible())return;
-    if(!settings.enabled){if(!ignored){overlay.setIgnoreMouseEvents(true,{forward:true});ignored=true;}return;}
+    if(!wantsOverlay()){if(!ignored){overlay.setIgnoreMouseEvents(true,{forward:true});ignored=true;}return;}
     const point=screen.getCursorScreenPoint(),bounds=overlay.getBounds();
     const x=point.x-bounds.x,y=point.y-bounds.y;
     const next=!(x>=rect.x&&x<=rect.x+rect.width&&y>=rect.y&&y<=rect.y+rect.height);
@@ -118,7 +141,7 @@ function startHitFallback(){
 }
 function syncView(window){if(window.isDestroyed())return;window.webContents.send('state',{type:'view-visible',value:true});window.webContents.send('state',{type:'snapshot',value:{settings,weather,voice:voice?.snapshot(),lyrics:lyrics?.state,media:mediaState,autostart,spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState},sequence:delivery.sent(window.webContents.id)});}
 function restoreOverlayInteraction(){
- if(quitting||!settings?.enabled||!overlay||overlay.isDestroyed())return;
+ if(quitting||!wantsOverlay()||!overlay||overlay.isDestroyed())return;
  overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
  overlayVisibility?.recover();
  if(settings.topmost)overlay.moveTop?.();
@@ -135,7 +158,7 @@ function resetOverlayAfterSelection(){
 }
 function configureWindow(window) {
   applyAppIdentity(window);
-  window.webContents.setWindowOpenHandler(({url}) => {if(['https://wttr.in/','https://api.met.no/','https://open-meteo.com/','https://github.com/hflabs/city'].includes(url))shell.openExternal(url);return {action:'deny'};});
+  window.webContents.setWindowOpenHandler(({url}) => {if(['https://wttr.in/','https://api.met.no/','https://open-meteo.com/','https://github.com/hflabs/city','https://t.me/eclipseisland','https://t.me/eclipseislandbot'].includes(url))shell.openExternal(url);return {action:'deny'};});
   window.webContents.on('will-navigate',event=>event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_,__,callback)=>callback(false));
   const visible=()=>{if(!window.isDestroyed()&&!window.isMinimized?.())syncView(window);};
@@ -181,19 +204,48 @@ function registerIPC() {
     if(startupChanged){const result=configureAutostart(app,next.autoLaunch,{force:true});if(!result.ok)throw new Error(result.error);autostart=result;}
     settings=next;
     try{saveSettings();}catch{settings=previous;if(startupChanged)autostart=configureAutostart(app,previous.autoLaunch,{force:true});throw new Error('Не удалось сохранить настройки');}
-    if(['enabled','topmost','offset','monitor'].some(key=>next[key]!==previous[key]))positionOverlay();
+    foregroundMonitor?.configure(next.hiddenInApps);
+    if(['enabled','topmost','offset','monitor'].some(key=>next[key]!==previous[key])||next.islandPosition?.x!==previous.islandPosition?.x||next.islandPosition?.y!==previous.islandPosition?.y)positionOverlay();
     if(next.uiRenderer!==previous.uiRenderer||next.advancedTheme!==previous.advancedTheme||next.cardRadius!==previous.cardRadius||(next.blur>0)!==(previous.blur>0))applyMaterials();
     if(next.mediaSource!==previous.mediaSource)media?.setSource(next.mediaSource);
-    lyrics?.update(settings.showLyrics,mediaState);crosshair?.configure(settings);if(next.voiceEnabled!==previous.voiceEnabled||next.voiceMicrophone!==previous.voiceMicrophone)voice?.configure(settings.voiceEnabled,settings.voiceMicrophone);
+    lyrics?.update(settings.showLyrics,mediaState);crosshair?.configure(settings);systemHud?.configure(settings);if(next.voiceEnabled!==previous.voiceEnabled||next.voiceMicrophone!==previous.voiceMicrophone)voice?.configure(settings.voiceEnabled,settings.voiceMicrophone);
     transfers?.configure(settings.showTransfers);
     if(next.showDownloads!==previous.showDownloads){if(next.showDownloads)downloads?.start();else downloads?.stop();}
     if(!settings.replaceTransferWindow||!settings.showTransfers)transfers?.lease(false);
     tools?.updatePreviewTheme();capture?.updatePreviewTheme();broadcast('settings',settings);if(startupChanged)broadcast('autostart',autostart);return settings;
   });
+  ipcMain.handle('system:stats',event=>{
+    if(!dashboard||dashboard.isDestroyed()||event.sender!==dashboard.webContents)throw Error('Unknown sender');
+    return systemStats();
+  });
+  ipcMain.handle('island:edit-position',async event=>{
+    if(!dashboard||dashboard.isDestroyed()||event.sender!==dashboard.webContents)throw Error('Unknown sender');
+    if(positionEditor.active)return {ok:false,error:'Редактор позиции уже открыт'};
+    const display=screen.getAllDisplays().find(d=>d.id===settings.monitor)||screen.getPrimaryDisplay();
+    const host=dashboard;
+    const restore=overlayVisibility?.suspend();
+    const dashboardVisible=host.isVisible();
+    if(dashboardVisible)host.hide();
+    try{
+      const data={position:settings.islandPosition,offset:settings.offset,scale:settings.scale,
+        surface:settings.islandSurface,accent:settings.islandAccent,text:settings.islandText};
+      const result=await positionEditor.open(display,data);
+      if(!result)return {ok:true,canceled:true};
+      const previous=settings;
+      settings=sanitize({...settings,islandPosition:result.position??null,...(result.reset?{offset:18}:{})});
+      try{saveSettings();}catch{settings=previous;throw Error('Не удалось сохранить позицию');}
+      positionOverlay({geometryOnly:true});
+      broadcast('settings',settings);
+      return {ok:true,settings};
+    }finally{
+      restore?.();
+      if(dashboardVisible&&!quitting&&!host.isDestroyed())host.show();
+    }
+  });
   handle('launcher:processes',()=>tools.listProcesses().catch(error=>({ok:false,error:error.message})));
   listen('island:compact-width',(event,value)=>{if(event.sender!==overlay?.webContents||!Number.isFinite(value))return;const next=Math.max(600,Math.min(availableOverlayWidth()+8,Math.ceil(value)));clearTimeout(compactShrinkTimer);if(next<compactWindowWidth)compactShrinkTimer=setTimeout(()=>{compactWindowWidth=next;positionOverlay({geometryOnly:true});},750);else if(next!==compactWindowWidth){compactWindowWidth=next;positionOverlay({geometryOnly:true});}});
   listen('island:input-ready',(event,epoch)=>{if(event.sender===overlay?.webContents&&Number.isSafeInteger(epoch))overlayVisibility?.inputReady(epoch);});
-  listen('island:focus-input',(event,value)=>{if(event.sender===overlay?.webContents&&settings.enabled){overlay.setFocusable(!!value);if(value)overlay.focus();}});
+  listen('island:focus-input',(event,value)=>{if(event.sender===overlay?.webContents&&wantsOverlay()){overlay.setFocusable(!!value);if(value)overlay.focus();}});
   handle('launcher:action',async(action,id,value)=>{try{return await tools.launcher(action,id,value,dashboard?.isVisible()?dashboard:undefined);}catch(error){return {ok:false,error:error.message};}});
   handle('screenshot:action',async(action,id)=>tools.screenshot(action,id).catch(error=>({ok:false,error:error.message})));
   handle('desktop-tools:save',patch=>tools.save(patch));
@@ -216,7 +268,7 @@ function registerIPC() {
   handle('capture:sources',()=>capture?capture.sources():[]);
   handle('capture:save',async patch=>{if(!capture)throw Error('Настройка записи доступна в Windows');const value=await capture.save(patch);await replay?.configure(capture.store.settings,!capture.current&&!captureDesktopSuspended);configureCaptureShortcuts();return value;});
   handle('transfers:action',(action,id)=>{const result=transfers?.command(action,id)||{ok:false,error:'Операция недоступна'};if(action==='cancel'&&result.ok)completionNotices.cancel(id);return result;});
-  listen('activities:heartbeat',(event,ids)=>{if(event.sender===overlay?.webContents){overlayHeartbeat=performance.now();overlayTransferIds=Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&/^\d+$/.test(x)).slice(0,12):[];transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&settings.enabled&&!!overlay?.isVisible()&&transferState.status==='ready',overlayTransferIds);}});
+  listen('activities:heartbeat',(event,ids)=>{if(event.sender===overlay?.webContents){overlayHeartbeat=performance.now();overlayTransferIds=Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&/^\d+$/.test(x)).slice(0,12):[];transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!!overlay?.isVisible()&&transferState.status==='ready',overlayTransferIds);}});
   handle('capture:folder',()=>capture?.folder(dashboard));
   handle('spotify:setup',()=>spotifySetup.run(true));
   handle('spotify:setup-log',async()=>{const error=await shell.openPath(path.join(preferencesDirectory,'spotify-setup.log'));return {ok:!error,error:error||null};});
@@ -230,7 +282,7 @@ function registerIPC() {
     if(event.sender!==overlay?.webContents || !r || !['x','y','width','height'].every(k=>Number.isFinite(r[k]))||r.width<=0||r.height<=0)return;
     const bounds=overlay.getBounds();
     rect={x:Math.max(0,Math.min(bounds.width-1,r.x)),y:Math.max(0,Math.min(bounds.height-1,r.y)),width:Math.min(bounds.width,Math.max(1,r.width)),height:Math.min(bounds.height,Math.max(1,r.height)),radius:Number.isFinite(r.radius)?Math.max(0,Math.min(80,r.radius)):28};
-    clipOverlay();
+    if(settings.islandPosition)positionOverlay({geometryOnly:true});else clipOverlay();
   });
 }
 async function recordAction(action,id){
@@ -238,10 +290,10 @@ async function recordAction(action,id){
  if(action==='replay-save')return replay?.requestSave()||{ok:false,error:'Повтор доступен в Windows'};
  if(!capture)return {ok:false,error:'Запись доступна в Windows'};
  if(action==='start'){
-  if(captureDesktopSuspended)return {ok:false,error:'Разблокируйте Windows, чтобы начать запись'};
+  if(captureDesktopSuspended)return {ok:false,error:'Вернитесь на рабочий стол Windows, чтобы начать запись'};
   if(captureStartIntent||capture.current||capture.starting)return {ok:false,error:'Запись уже идёт или запускается'};
   const intent={cancelled:false};captureStartIntent=intent;
-  try{await replay?.suspend();if(intent.cancelled||waitingForCaptureQuit||quitting||captureDesktopSuspended)return {ok:false,error:'Запуск записи отменён'};return await capture.action(action,id);}
+  try{await replay?.suspend();await capturePower?.checkInputDesktop().catch(()=>{});if(intent.cancelled||waitingForCaptureQuit||quitting||captureDesktopSuspended)return {ok:false,error:'Запуск записи отменён'};return await capture.action(action,id);}
   finally{if(captureStartIntent===intent)captureStartIntent=null;if(!capture.current&&!waitingForCaptureQuit&&!quitting&&!captureDesktopSuspended)replay?.configure(capture.store.settings,true);}
  }
  if(action==='stop'&&captureStartIntent)captureStartIntent.cancelled=true;
@@ -256,7 +308,7 @@ function configureCaptureShortcuts(){
   for(const accelerator of captureHotkeys)globalShortcut.unregister(accelerator);captureHotkeys=[];
   const config=capture.store.settings;
   shortcuts.record=globalShortcut.register(config.hotkey,()=>{recordAction(capture.current||capture.starting||captureStartIntent?'stop':'start').catch(error=>console.error('Capture',error.message));});
-  shortcuts.capturePanel=globalShortcut.register(config.panelHotkey,()=>{if(settings.enabled&&overlay&&!overlay.isDestroyed()){positionOverlay();overlay.webContents.send('state',{type:'capture-panel'});}else showCaptureDashboard();});
+  shortcuts.capturePanel=globalShortcut.register(config.panelHotkey,()=>{if(wantsOverlay()&&overlay&&!overlay.isDestroyed()){positionOverlay();overlay.webContents.send('state',{type:'capture-panel'});}else showCaptureDashboard();});
   shortcuts.replay=globalShortcut.register(config.replayHotkey,()=>{const result=replay?.requestSave();if(result?.ok===false)broadcast('replay',{...replay.snapshot(),error:result.error});});
   if(shortcuts.replay)captureHotkeys.push(config.replayHotkey);
   if(shortcuts.record)captureHotkeys.push(config.hotkey);if(shortcuts.capturePanel)captureHotkeys.push(config.panelHotkey);
@@ -266,7 +318,7 @@ function showToolsDashboard(panel){
  createDashboard();const target=dashboard,send=()=>{if(!target.isDestroyed())target.webContents.send('state',{type:'tools-panel',value:panel});};if(target.webContents.isLoading())target.webContents.once('did-finish-load',send);else send();
 }
 function showToolsPanel(panel){
- if(settings.enabled&&overlay&&!overlay.isDestroyed()){positionOverlay();overlay.webContents.send('state',{type:'tools-panel',value:panel});}
+ if(wantsOverlay()&&overlay&&!overlay.isDestroyed()){positionOverlay();overlay.webContents.send('state',{type:'tools-panel',value:panel});}
  else showToolsDashboard(panel);
 }
 const instanceFile=path.join(preferencesDirectory,'active-instance.json');
@@ -309,9 +361,12 @@ if(!app.requestSingleInstanceLock()){
       const includeIsland=!config.excludeIsland;if(includeIsland){protectionOverrides++;try{applyOverlayProtection(overlayProtection);}catch{}}
       let restored=false;return ()=>{if(restored)return;restored=true;try{if(hiddenDashboard&&!hiddenDashboard.isDestroyed())hiddenDashboard.setOpacity(1);}catch{}try{if(includeIsland){protectionOverrides--;applyOverlayProtection(overlayProtection);}}finally{resume?.();}};
     }});
+    tools.warmScreenshot();
     lyrics=new Lyrics(value=>broadcast('lyrics',value),{fetch:appFetch,cacheFile:path.join(preferencesDirectory,'lyrics-cache.json')});
     crosshair=new Crosshair({BrowserWindow,screen,ipcMain});crosshair.configure(settings);
+    systemHud=new SystemHud({BrowserWindow,screen},systemStats);
     voice=new VoiceControl(preferencesDirectory,value=>broadcast('voice',value),async action=>{
+      if(action==='island-hide'||action==='island-show'){setOverlayEnabled(action==='island-show');return {ok:true};}
       if(action==='louder'||action==='quieter')return systemVolume.adjust(action==='louder'?5:-5);
       if(['pause','play','next','previous'].includes(action))return media?.command(action)||{ok:false,error:'Плеер недоступен'};
       if(action==='replay')return recordAction('replay-save');
@@ -319,6 +374,9 @@ if(!app.requestSingleInstanceLock()){
       if(action==='record-stop'){if(!capture?.current&&!capture?.starting&&!captureStartIntent)return {ok:false,error:'Запись не запущена'};recordAction('stop').catch(error=>voice?.publish({actionError:error.message}));return {ok:true};}
       return {ok:false,error:'Неизвестная команда'};
     });
+    foregroundMonitor=new ForegroundMonitor(()=>positionOverlay());
+    foregroundMonitor.configure(settings.hiddenInApps);systemHud.configure(settings);
+    positionEditor=new IslandPositionEditor({BrowserWindow,ipcMain});
     registerIPC();createOverlay();if(!launchedAtLogin)createDashboard();
     const icon=process.platform==='win32'?appIconPath:nativeImage.createFromPath(path.join(__dirname,'../src/eclipse-logo.png'));
     tray=new Tray(icon);tray.setToolTip('EclipseIsland');
@@ -328,11 +386,11 @@ if(!app.requestSingleInstanceLock()){
       {label:'Скриншот области',click:()=>tools.screenshot('area')},
       {label:'Скриншот экрана',click:()=>tools.screenshot('screen')},
       ...(capture?[{label:'Запись экрана',click:showCaptureDashboard},{label:'Начать / остановить запись',click:()=>{recordAction(capture.current||capture.starting||captureStartIntent?'stop':'start').catch(error=>console.error(error.message));}}]:[]),
-      {label:'Показать / скрыть остров',click:()=>{settings.enabled=!settings.enabled;saveSettings();positionOverlay();broadcast('settings',settings);}},
+      {label:'Показать / скрыть остров',click:()=>{setOverlayEnabled(!settings.enabled);}},
       {type:'separator'}, {label:'Выйти из EclipseIsland',click:()=>app.quit()}
     ]));tray.on('double-click',createDashboard);
-    shortcuts.expand=globalShortcut.register('CommandOrControl+Alt+Space',()=>{if(!settings.enabled)return;overlay?.webContents.send('state',{type:'expand'});});
-    shortcuts.visibility=globalShortcut.register('CommandOrControl+Alt+I',()=>{settings.enabled=!settings.enabled;saveSettings();positionOverlay();broadcast('settings',settings);});
+    shortcuts.expand=globalShortcut.register('CommandOrControl+Alt+Space',()=>{if(!wantsOverlay())return;overlay?.webContents.send('state',{type:'expand'});});
+    shortcuts.visibility=globalShortcut.register('CommandOrControl+Alt+I',()=>{setOverlayEnabled(!settings.enabled);});
     shortcuts.screenshotArea=globalShortcut.register('CommandOrControl+Alt+S',()=>tools.screenshot('area'));
     shortcuts.screenshotScreen=globalShortcut.register('CommandOrControl+Alt+P',()=>tools.screenshot('screen'));
     shortcuts.launcher=globalShortcut.register('CommandOrControl+Alt+L',()=>showToolsPanel('launcher'));
@@ -344,18 +402,20 @@ if(!app.requestSingleInstanceLock()){
     mediaShortcuts=registerMediaShortcuts(globalShortcut,media,error=>console.error('Media shortcut',error));
     Object.assign(shortcuts,mediaShortcuts.shortcuts);broadcast('shortcuts',shortcuts);
     capture?.refresh().catch(error=>console.error('Recording history',error.code||error.message));
-    capturePower=new CapturePower(powerMonitor,{restricted:value=>{captureDesktopSuspended=value;if(value&&captureStartIntent)captureStartIntent.cancelled=true;},stopRecording:()=>capture?.stop(),suspendReplay:()=>replay?.configure(capture.store.settings,false),resumeReplay:()=>!quitting&&!waitingForCaptureQuit&&!capture?.current?replay?.configure(capture.store.settings,true):undefined,onError:error=>console.warn('Capture power transition:',error?.message||'failed')});
+    capturePower=new CapturePower(powerMonitor,{probeInput:tools.windowsFrame?.probeInputDesktop.bind(tools.windowsFrame),watchCapture:()=>!!(capture?.current||captureStartIntent||replay?.window||capture?.store.settings.replayEnabled),restricted:value=>{captureDesktopSuspended=value;if(value&&captureStartIntent)captureStartIntent.cancelled=true;},stopRecording:()=>capture?.stop(),suspendReplay:()=>replay?.configure(capture.store.settings,false),resumeReplay:()=>!quitting&&!waitingForCaptureQuit&&!capture?.current?replay?.configure(capture.store.settings,true):undefined,onError:error=>console.warn('Capture power transition:',error?.message||'failed')});
     replay?.configure(capture.store.settings,true);
     voice.configure(settings.voiceEnabled,settings.voiceMicrophone);configureCaptureShortcuts();transfers?.configure(settings.showTransfers);if(settings.showDownloads)downloads?.start();
-    activityLeaseTimer=setInterval(()=>transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&settings.enabled&&!!overlay?.isVisible()&&performance.now()-overlayHeartbeat<2000&&transferState.status==='ready',overlayTransferIds),500);
+    activityLeaseTimer=setInterval(()=>transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!!overlay?.isVisible()&&performance.now()-overlayHeartbeat<2000&&transferState.status==='ready',overlayTransferIds),500);
     spotifySetup.run().catch(error=>console.error('Spotify setup failed',error.code||error.message));
     refreshWeather();weatherTimer=setInterval(refreshWeather,15*60*1000);
-    screen.on('display-metrics-changed',positionOverlay);screen.on('display-removed',positionOverlay);screen.on('display-added',positionOverlay);
+    for(const event of ['display-metrics-changed','display-removed','display-added']){
+      screen.on(event,()=>{positionEditor?.close();positionOverlay();});
+    }
   });
   app.on('before-quit',event=>{
     if(captureStartIntent)captureStartIntent.cancelled=true;
     if(capture?.current||replay?.window||replay?.saving){event.preventDefault();if(!waitingForCaptureQuit){waitingForCaptureQuit=true;Promise.all([capture?.stop(),replay?.configure(capture.store.settings,false)]).finally(()=>app.quit());}return;}
-    quitting=true;capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
+    quitting=true;positionEditor?.close();hardwareStats.stop();foregroundMonitor?.stop();capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();systemHud?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
   app.on('window-all-closed',()=>{});
   app.on('activate',()=>{if(app.isReady())createDashboard();});
 }

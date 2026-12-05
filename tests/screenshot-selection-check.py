@@ -8,7 +8,8 @@ import os
 root = Path(__file__).resolve().parents[1] / 'src'
 html=re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', (root/'screenshot-select.html').read_text())
 html=html.replace('<link rel="stylesheet" href="screenshot-select.css">','<style>'+(root/'screenshot-select.css').read_text()+'</style>').replace('<script type="module" src="screenshot-select.js"></script>','')
-js=re.sub(r'^export ', '', (root/'model.js').read_text(), flags=re.M)+'\n'+re.sub(r'^import .*;\s*$', '', (root/'screenshot-select.js').read_text(),flags=re.M)
+html=html.replace('<link rel="stylesheet" href="winter.css">','<style>'+(root/'winter.css').read_text()+'</style>').replace('<script src="winter.js"></script>','')
+js=(root/'winter.js').read_text()+'\n'+(root/'screenshot-select.js').read_text()
 def load(page,fixture):
     page.set_content(html)
     page.add_script_tag(content=fixture+'\n'+js)
@@ -22,9 +23,9 @@ with sync_playwright() as p:
                     load(page,'window.results=[];window.screenshot={frame:async()=>({image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jC2kAAAAASUVORK5CYII=",pixelWidth:'+str(int(viewport[0]*1.5))+',pixelHeight:'+str(int(viewport[1]*1.5))+',theme:'+json.dumps(theme)+'}),ready:()=>window.isReady=true,finish:v=>{if(document.body.hasPointerCapture(window.lastPointer))throw Error("Pointer still captured at finish");window.results.push(v)}};')
                     page.wait_for_function('window.isReady === true')
                     page.evaluate("document.addEventListener('pointerdown',e=>window.lastPointer=e.pointerId,true)")
-                    assert page.locator('html').get_attribute('data-renderer') == mode
-                    assert page.locator('#hint').evaluate('(e)=>getComputedStyle(e).borderRadius')=='36px'
-                    assert page.locator('html').evaluate('(e)=>e.style.getPropertyValue("--accent")')==accent
+                    assert page.locator('#hint').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(8, 8, 8)'
+                    assert page.locator('.winter-garland').is_visible()
+                    assert page.locator('.winter-snow').is_hidden()
                     hint=page.locator('#hint').bounding_box()
                     assert hint['x']>=0 and hint['x']+hint['width']<=viewport[0]
                     # Tiny selection resets, including the help panel.
@@ -34,6 +35,7 @@ with sync_playwright() as p:
                     # Reverse drag into the edge, with dimensions kept inside the viewport.
                     page.mouse.move(viewport[0]-2,viewport[1]-2);page.mouse.down();page.mouse.move(10,100)
                     assert page.locator('#hint').evaluate('(e)=>getComputedStyle(e).opacity')=='0'
+                    assert page.locator('.winter-garland').is_hidden()
                     label=page.locator('#dimensions').bounding_box()
                     assert label['x']>=0 and label['y']>=0 and label['x']+label['width']<=viewport[0] and label['y']+label['height']<=viewport[1]
                     assert page.locator('#size-value').inner_text()==f'{int((viewport[0]-12)*1.5)} × {int((viewport[1]-102)*1.5)}'

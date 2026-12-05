@@ -1,4 +1,4 @@
-param([switch]$ControlOnly)
+﻿param([switch]$ControlOnly)
 # Windows PowerShell 5.1: event-driven metadata, nonblocking WinRT tasks and cover art.
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -32,6 +32,14 @@ $AsTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
     $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetGenericArguments().Count -eq 1 -and
     $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
 } | Select-Object -First 1
+function Get-TimelineRange($Timeline) {
+    $Start=$Timeline.StartTime.TotalSeconds; $End=$Timeline.EndTime.TotalSeconds
+    if($End -le $Start -and $Timeline.MaxSeekTime -gt $Timeline.MinSeekTime) {
+        $Start=$Timeline.MinSeekTime.TotalSeconds; $End=$Timeline.MaxSeekTime.TotalSeconds
+    }
+    @{start=$Start; end=[Math]::Max($Start,$End)}
+}
+
 function New-WinRTTask($Operation, [Type]$ResultType) {
     return ,($AsTask.MakeGenericMethod($ResultType).Invoke($null, @($Operation)))
 }
@@ -144,10 +152,12 @@ try {
                         $Seconds=[double]$Command.seconds
                         if ([double]::IsNaN($Seconds) -or [double]::IsInfinity($Seconds) -or $Seconds -lt 0 -or $Seconds -gt 604800) { throw 'Invalid seek position' }
                         $SeekTimeline=$Target.GetTimelineProperties()
-                        $Lower=[Math]::Max($SeekTimeline.StartTime.TotalSeconds,$SeekTimeline.MinSeekTime.TotalSeconds)
-                        $Upper=$SeekTimeline.EndTime.TotalSeconds
+                        $Bounds=Get-TimelineRange $SeekTimeline
+                        $Lower=[Math]::Max($Bounds.start,$SeekTimeline.MinSeekTime.TotalSeconds)
+                        $Upper=$Bounds.end
                         if($SeekTimeline.MaxSeekTime.TotalSeconds -gt $Lower){$Upper=[Math]::Min($Upper,$SeekTimeline.MaxSeekTime.TotalSeconds)}
-                        $Absolute=[Math]::Max($Lower,[Math]::Min([Math]::Max($Lower,$Upper),$SeekTimeline.StartTime.TotalSeconds+$Seconds))
+                        if($Upper -le $Lower){throw 'No seek range'}
+                        $Absolute=[Math]::Max($Lower,[Math]::Min($Upper,$Bounds.start+$Seconds))
                         $Target.TryChangePlaybackPositionAsync([long]($Absolute*10000000))
                     }
                     default { throw 'Unknown command' }
@@ -192,7 +202,7 @@ try {
                     $Snapshot.title=$Properties.Title; $Snapshot.artist=$Properties.Artist; $Snapshot.source=$Session.SourceAppUserModelId
                     $Snapshot.trackKey=$Key
                     Send-Json @{type='health';status='metadata-ready'}
-                    if($Changed){$Snapshot.position=0;$Snapshot.duration=0;$ArtAttempts=0;$LastArtAttempt=[DateTime]::MinValue;$ArtRefreshUntil=$Now.AddSeconds(3)}
+                    if($Changed){$Snapshot.position=$null;$Snapshot.duration=0;$Snapshot.canSeek=$false;$ArtAttempts=0;$LastArtAttempt=[DateTime]::MinValue;$ArtRefreshUntil=$Now.AddSeconds(3)}
                     $ArtRetrySeconds=if($ArtAttempts -lt 5){0.3}else{8}
                     if ($Changed -or ($MetadataJob.refreshArt -and $null -eq $ArtJob -and ($Now-$LastArtAttempt).TotalMilliseconds -ge 300) -or ($Now -lt $ArtRefreshUntil -and $null -eq $ArtJob -and ($Now-$LastArtAttempt).TotalMilliseconds -ge 500) -or ($Snapshot.artworkStatus -eq 'missing' -and ($Now-$LastArtAttempt).TotalSeconds -ge $ArtRetrySeconds)) {
                         $LastArtAttempt=$Now;$ArtAttempts++
@@ -217,11 +227,21 @@ try {
                     $Playback=$Session.GetPlaybackInfo()
                     $Timeline=$null;try{$Timeline=$Session.GetTimelineProperties()}catch{}
                     $Playing=$Playback.PlaybackStatus.ToString() -eq 'Playing'
-                    $Position=if($null -ne $Timeline){[Math]::Max(0,($Timeline.Position-$Timeline.StartTime).TotalSeconds)}else{0}
-                    if ($Playing -and $null -ne $Timeline) { $Position += [Math]::Max(0,([DateTimeOffset]::UtcNow-$Timeline.LastUpdatedTime).TotalSeconds)*$(if ($null -ne $Playback.PlaybackRate) {[double]$Playback.PlaybackRate} else {1}) }
-                    $Duration=if($null -ne $Timeline){[Math]::Max(0,($Timeline.EndTime-$Timeline.StartTime).TotalSeconds)}else{0}
+                    $Duration=0; $Position=$null
+                    $Rate=if ($null -ne $Playback.PlaybackRate -and $Playback.PlaybackRate -gt 0) {[double]$Playback.PlaybackRate} else {1}
+                    if($null -ne $Timeline){
+                        $Bounds=Get-TimelineRange $Timeline
+                        $Duration=$Bounds.end-$Bounds.start
+                        $Relative=[Math]::Max(0,$Timeline.Position.TotalSeconds-$Bounds.start)
+                        if($Duration -gt 0 -or ($Relative -gt 0 -and $Relative -le 604800)){
+                            $Position=$Relative
+                            $Elapsed=([DateTimeOffset]::UtcNow-$Timeline.LastUpdatedTime).TotalSeconds
+                            if($Playing -and $Elapsed -ge 0 -and $Elapsed -le 604800){$Position+=$Elapsed*$Rate}
+                            if($Duration -gt 0){$Position=[Math]::Min($Position,$Duration)}
+                        }
+                    }
                     $Snapshot.playing=$Playing; $Snapshot.duration=$Duration
-                    $Snapshot.position=[Math]::Min([Math]::Max(0,$Position),$Duration)
+                    $Snapshot.position=$Position; $Snapshot.playbackRate=$Rate
                     $Snapshot.canToggle=[bool]$Playback.Controls.IsPlayPauseToggleEnabled
                     $Snapshot.canNext=[bool]$Playback.Controls.IsNextEnabled; $Snapshot.canPrevious=[bool]$Playback.Controls.IsPreviousEnabled
                     $Snapshot.canSeek=[bool]$Playback.Controls.IsPlaybackPositionEnabled

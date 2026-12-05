@@ -2,26 +2,43 @@ using System;
 
 internal static class TimelinePolicy
 {
-	public static double Duration(double start, double end)
-	{
-		return Math.Max(0.0, end - start);
-	}
+    const double MaxSeconds=604800;
 
-	public static double Position(double start, double position, double end)
-	{
-		return Math.Clamp(position - start, 0.0, Duration(start, end));
-	}
+    internal static (double Start, double End) Bounds(double start, double end, double minimum, double maximum)
+    {
+        if(end>start)return (start,end);
+        if(maximum>minimum)return (minimum,maximum);
+        return (start,start);
+    }
 
-	public static double Advance(double position, double duration, bool playing, double rate, double elapsed)
-	{
-		double num = ((playing && double.IsFinite(elapsed) && elapsed >= 0.0 && elapsed <= 604800.0) ? (elapsed * (double.IsFinite(rate) ? rate : 1.0)) : 0.0);
-		return Math.Clamp(position + num, 0.0, (duration > 0.0) ? duration : 604800.0);
-	}
+    internal static (double Duration,double? Position) Read(double start,double end,double minimum,double maximum,double position)
+    {
+        var bounds=Bounds(start,end,minimum,maximum);
+        double duration=bounds.End-bounds.Start;
+        if(!double.IsFinite(position))return (duration,null);
+        var relative=Math.Max(0,position-bounds.Start);
+        // A missing span must not clamp a real position to zero. An all-zero
+        // snapshot, however, cannot tell us where the track actually is.
+        if(duration<=0)return (0,relative>0&&relative<=MaxSeconds?relative:null);
+        return (duration,Math.Min(relative,duration));
+    }
 
-	public static long SeekTicks(double seconds, double start, double end, double minimum, double maximum)
-	{
-		double num = Math.Max(start, minimum);
-		double val = ((maximum > num) ? Math.Min(end, maximum) : end);
-		return (long)(Math.Clamp(start + seconds, num, Math.Max(num, val)) * 10000000.0);
-	}
+    internal static double? Advance(double? position,double duration,bool playing,double rate,double elapsed)
+    {
+        if(position is not double value)return null;
+        var advance=playing&&double.IsFinite(elapsed)&&elapsed>=0&&elapsed<=MaxSeconds?elapsed*Rate(rate):0;
+        return Math.Clamp(value+advance,0,duration>0?duration:MaxSeconds);
+    }
+
+    internal static double Rate(double value)=>double.IsFinite(value)&&value>0?value:1;
+
+    internal static long? SeekTicks(double seconds,double start,double end,double minimum,double maximum)
+    {
+        var bounds=Bounds(start,end,minimum,maximum);
+        if(bounds.End<=bounds.Start)return null;
+        var lower=Math.Max(bounds.Start,minimum);
+        var upper=maximum>lower?Math.Min(bounds.End,maximum):bounds.End;
+        if(upper<=lower)return null;
+        return (long)(Math.Clamp(bounds.Start+seconds,lower,upper)*TimeSpan.TicksPerSecond);
+    }
 }

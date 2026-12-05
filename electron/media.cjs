@@ -21,7 +21,7 @@ class MediaBridge {
     const previous=this.state,patch={};
     for(const [key,value] of Object.entries(next)){
       if(key==='type')continue;
-      const same=key==='position'&&Number.isFinite(value)&&Number.isFinite(this.lastPublishedPosition)?Math.abs(value-this.lastPublishedPosition)<.15:Object.is(value,previous[key]);
+      const same=key==='position'&&Number.isFinite(value)&&Number.isFinite(previous.position)&&Number.isFinite(this.lastPublishedPosition)?Math.abs(value-this.lastPublishedPosition)<.15:Object.is(value,previous[key]);
       if(!same)patch[key]=value;
     }
     if(('playing' in patch||'trackKey' in patch)&&Number.isFinite(next.position))patch.position=next.position;
@@ -35,7 +35,7 @@ class MediaBridge {
       if(JSON.stringify(sessions)!==JSON.stringify(this.state.sessions)){this.state.sessions=sessions;this.onUpdate({sessions});}return;
     }
     if(data.type==='media'){
-      if(!data.available||!data.active){this.publish({...data,active:false,playing:false,canToggle:false,canNext:false,canPrevious:false,canSeek:false,artwork:null,artworkStatus:'missing',trackKey:''});return;}
+      if(!data.available||!data.active){this.publish({...data,active:false,playing:false,canToggle:false,canNext:false,canPrevious:false,canSeek:false,position:null,duration:0,artwork:null,artworkStatus:'missing',trackKey:''});return;}
       const changed=data.trackKey!==this.state.trackKey;
       const patch={...data};
       if(changed){patch.artwork=this.artCache.get(data.trackKey)||null;patch.artworkStatus=patch.artwork?'ready':data.artworkStatus||'loading';}
@@ -101,7 +101,7 @@ class MediaBridge {
     this.diagnostics.push({time:new Date(this.now()).toISOString(),stage:String(data.stage||'unknown').slice(0,40),error:String(data.error||'unknown').slice(0,100),code:data.code});
     if(this.diagnostics.length>30)this.diagnostics.shift();
   }
-  getDiagnostics(){return {backend:this.backend||'not-started',nativeVersion:this.nativeVersion||'unknown',source:this.state.source||'',preferredSource:this.preferredSource,active:!!this.state.active,artworkStatus:this.state.artworkStatus||'missing',metadataAgeMs:this.metadataEstablished?Math.max(0,this.now()-this.lastMetadataAt):null,timings:this.metrics||{},sessions:this.sessionDiagnostics||null,events:this.diagnostics,control:this.control?.diagnostics||[]};}
+  getDiagnostics(){return {backend:this.backend||'not-started',nativeVersion:this.nativeVersion||'unknown',source:this.state.source||'',timeline:{position:this.state.position??null,duration:this.state.duration||0,canSeek:!!this.state.canSeek},preferredSource:this.preferredSource,active:!!this.state.active,artworkStatus:this.state.artworkStatus||'missing',metadataAgeMs:this.metadataEstablished?Math.max(0,this.now()-this.lastMetadataAt):null,timings:this.metrics||{},sessions:this.sessionDiagnostics||null,events:this.diagnostics,control:this.control?.diagnostics||[]};}
   checkHealth(){
     if(!this.child)return;
     if(this.backend==='native'&&this.metadataEstablished&&this.state.active&&this.now()-this.lastMetadataAt>3000){this.recordDiagnostic({stage:'metadata-watchdog',error:'MetadataStopped'});this.reconnect('Плеер задерживает данные трека');return;}

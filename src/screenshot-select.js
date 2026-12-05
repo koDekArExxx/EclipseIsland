@@ -1,15 +1,6 @@
-import {DEFAULTS, PALETTES, safeColor, colorRGB} from './model.js';
+window.EclipseWinter.mount(document.body,{flakes:20});
 const selection=document.querySelector('#selection'),shade=document.querySelector('#shade'),dimensions=document.querySelector('#dimensions'),sizeValue=document.querySelector('#size-value');
 let start=null,rect=null,done=false,pointer=null,frameSize=null;
-function applyTheme(input={}){
- const s={...DEFAULTS,...input},root=document.documentElement,accent=s.accent==='custom'?safeColor(s.customAccent,PALETTES.violet):PALETTES[s.accent]||PALETTES.violet;
- const surface=safeColor(s.surfaceColor,DEFAULTS.surfaceColor),text=safeColor(s.textColor,DEFAULTS.textColor);
- const number=(key,min,max)=>Math.min(max,Math.max(min,Number.isFinite(s[key])?s[key]:DEFAULTS[key]));
- const values={'--surface':surface,'--surface-rgb':colorRGB(surface),'--text':text,'--accent':accent,'--accent-rgb':colorRGB(accent),'--radius':(s.advancedTheme?Math.min(36,Math.max(22,number('cardRadius',4,24)+12)):26)+'px','--control-radius':(s.advancedTheme?number('cardRadius',4,24):12)+'px','--blur':number('blur',0,48)+'px','--density':number('opacity',35,100)/100,'--tint':number('tint',0,60)/100,'--glow':number('glow',0,50)/100};
- if(s.advancedTheme)Object.assign(values,{'--card':safeColor(s.cardColor,DEFAULTS.cardColor),'--muted':safeColor(s.mutedColor,DEFAULTS.mutedColor),'--line':safeColor(s.lineColor,DEFAULTS.lineColor)});
- for(const [key,value] of Object.entries(values))root.style.setProperty(key,String(value));
- root.dataset.renderer=['modern','liquid','frosted'].includes(s.uiRenderer)?s.uiRenderer:'modern';root.classList.toggle('reduced-motion',!!s.reducedMotion);
-}
 function releasePointer(){const id=pointer;pointer=null;if(id!==null){try{if(document.body.hasPointerCapture?.(id))document.body.releasePointerCapture(id);}catch{}}}
 function finish(value){if(done)return;done=true;releasePointer();start=null;window.screenshot.finish(value);}
 function point(event){return {x:Math.max(0,Math.min(innerWidth,event.clientX)),y:Math.max(0,Math.min(innerHeight,event.clientY))};}
@@ -29,4 +20,4 @@ document.addEventListener('pointermove',update);document.addEventListener('point
 document.addEventListener('pointercancel',event=>{if(event.pointerId===pointer)reset();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')finish(null);});document.addEventListener('contextmenu',event=>{event.preventDefault();finish(null);});document.querySelector('#cancel').onclick=()=>finish(null);
 window.addEventListener('blur',()=>finish(null));
-window.screenshot.frame().then(value=>{applyTheme(value.theme);if(value.pixelWidth>0&&value.pixelHeight>0)frameSize={width:value.pixelWidth,height:value.pixelHeight};const image=document.querySelector('#frame');image.onload=()=>window.screenshot.ready();image.onerror=()=>finish(null);image.src=value.image;}).catch(()=>finish(null));
+window.screenshot.frame().then(value=>{document.documentElement.classList.toggle('reduced-motion',value.theme?.reducedMotion===true);if(value.pixelWidth>0&&value.pixelHeight>0)frameSize={width:value.pixelWidth,height:value.pixelHeight};const image=document.querySelector('#frame');image.onload=()=>window.screenshot.ready();image.onerror=()=>finish(null);image.src=value.image;}).catch(()=>finish(null));

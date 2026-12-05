@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -41,7 +41,15 @@ namespace EclipseIslandSetup {
     }
    }throw new Exception("Слишком много перенаправлений");
   }
-  public static void ValidateManifest(Manifest m){if(m==null||m.schema!=1||m.launcherVersion>1)throw new Exception("Обновите установщик EclipseIsland");ParseVersion(m.version);if(m.size<1000||m.size>1073741824L||m.sha256==null||!System.Text.RegularExpressions.Regex.IsMatch(m.sha256,@"^[a-f0-9]{64}$"))throw new Exception("Некорректный список обновления");var uri=new Uri(m.url);ValidateUrl(uri);if(uri.Host!="github.com"||!uri.AbsolutePath.StartsWith("/"+BuildConfig.Repository+"/releases/download/",StringComparison.OrdinalIgnoreCase))throw new Exception("Обновление из другого репозитория");}
+  public static void ValidateManifest(Manifest manifest){
+   if(manifest==null||manifest.schema!=1||manifest.launcherVersion!=1)throw new Exception("Обновите установщик EclipseIsland");
+   ParseVersion(manifest.version);
+   if(manifest.size<1000||manifest.size>1073741824L||manifest.sha256==null||!System.Text.RegularExpressions.Regex.IsMatch(manifest.sha256,@"^[a-f0-9]{64}$"))throw new Exception("Некорректный список обновления");
+   var url=new Uri(manifest.url);
+   ValidateUrl(url);
+   string expected="/"+BuildConfig.Repository+"/releases/download/v"+manifest.version+"/EclipseIsland-app.zip";
+   if(url.Host!="github.com"||!url.AbsolutePath.Equals(expected,StringComparison.OrdinalIgnoreCase)||!url.IsDefaultPort||url.UserInfo.Length!=0||url.Query.Length!=0||url.Fragment.Length!=0)throw new Exception("Адрес пакета не соответствует версии обновления");
+  }
   public static void Verify(string file,Manifest m){if(new FileInfo(file).Length!=m.size)throw new Exception("Обновление загружено не полностью");using(var hash=SHA256.Create())using(var stream=File.OpenRead(file)){var actual=BitConverter.ToString(hash.ComputeHash(stream)).Replace("-","").ToLowerInvariant();if(actual!=m.sha256)throw new Exception("Контрольная сумма обновления не совпала");}}
   public static void Extract(string archive,string target,string version){
    Directory.CreateDirectory(target);string prefix=Path.GetFullPath(target)+Path.DirectorySeparatorChar;long total=0;int count=0;
@@ -198,7 +206,7 @@ namespace EclipseIslandSetup {
   }
   public void PreviewState(string kind){if(!args.Contains("--preview"))throw new InvalidOperationException("Preview only");surface.Theme.ReducedMotion=true;shortcut.Visible=kind=="check";retry.Visible=kind=="error";
    Stage(kind=="error"?"НЕ УДАЛОСЬ ПРОДОЛЖИТЬ":kind=="download"?"ЗАГРУЗКА ПРИЛОЖЕНИЯ":"ПРОВЕРКА ОБНОВЛЕНИЙ",kind=="download"?1:0);
-   UpdateText(kind=="error"?"Не удалось скачать обновление":kind=="download"?"Скачиваем EclipseIsland 1.0.1":"Проверяем обновления…",kind=="error"?"Проверьте подключение и повторите попытку":kind=="download"?"48,0 / 179,9 МБ   ·   26%":"Ищем последнюю версию EclipseIsland");
+   UpdateText(kind=="error"?"Не удалось скачать обновление":kind=="download"?"Скачиваем EclipseIsland "+BuildConfig.ReleaseVersion:"Проверяем обновления…",kind=="error"?"Проверьте подключение и повторите попытку":kind=="download"?"48,0 / 179,9 МБ   ·   26%":"Ищем последнюю версию EclipseIsland");
    surface.Indeterminate=kind=="check";surface.Target=kind=="download"?26:0;surface.Failed=kind=="error";surface.Changed();
   }
   void UpdateText(string text,string note=""){if(IsDisposed)return;surface.Heading=text;surface.Detail=note;surface.Failed=false;surface.Indeterminate=true;surface.Changed();}

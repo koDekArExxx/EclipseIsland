@@ -39,7 +39,7 @@ class MediaHub {
   const changed=next.trackKey!==this.state.trackKey||!!next.active!==!!this.state.active;
   if(changed){next.artwork=selected.artwork||null;next.artworkStatus=selected.artworkStatus||'missing';}
   const patch={};for(const [key,value]of Object.entries(next)){if(key==='sessions'?JSON.stringify(value)!==JSON.stringify(this.state.sessions):!Object.is(value,this.state[key]))patch[key]=value;}
-  if(changed)Object.assign(patch,{active:!!next.active,available:!!next.available,trackKey:next.trackKey||'',title:next.title||'',artist:next.artist||'',source:next.source||'',artwork:next.artwork||null,position:next.position||0,duration:next.duration||0,canSeek:!!next.canSeek});
+  if(changed)Object.assign(patch,{active:!!next.active,available:!!next.available,trackKey:next.trackKey||'',title:next.title||'',artist:next.artist||'',source:next.source||'',artwork:next.artwork||null,position:next.position??null,duration:next.duration||0,playbackRate:next.playbackRate??1,canSeek:!!next.canSeek});
   this.state=next;if(Object.keys(patch).length)this.onUpdate(patch);
  }
  setSource(source){if(!this.native.setSource(source))return false;this.source=source;this.publish();return true;}

@@ -15,12 +15,13 @@ export function createBrowserAPI(){
     emit('weather',weather);return weather;
   }
   return {
-    init:async()=>({settings,weather,media:{available:false,reason:'Системная музыка доступна в приложении Windows'},autostart:{supported:false,enabled:false},platform:'browser',version:'1.1.2',shortcuts:{expand:false,visibility:false},monitors:[],downloads:{items:[],recent:[],status:'ready'}}),
+    init:async()=>({settings,weather,media:{available:false,reason:'Системная музыка доступна в приложении Windows'},autostart:{supported:false,enabled:false},platform:'browser',version:'1.1.8',shortcuts:{expand:false,visibility:false},monitors:[],downloads:{items:[],recent:[],status:'ready'}}),
     save:async value=>{localStorage.setItem('island-settings',JSON.stringify(value));settings=value;emit('settings',settings);return settings;},
     cities:async query=>{try{return {ok:true,items:await weatherClient.searchCities(query)};}catch{return {ok:false,error:'Нет соединения с сервисом поиска'};}},
     selectCity:async city=>{settings={...settings,city};localStorage.setItem('island-settings',JSON.stringify(settings));emit('settings',settings);return refreshWeather(true);},
     refreshWeather:()=>refreshWeather(true),
     spotifySetupLog:async()=>({ok:false}),
+    systemStats:async()=>null,
     launcherProcesses:async()=>({ok:false,error:'Список процессов доступен в Windows'}),focusInput:()=>{},
     launcher:async()=>({ok:false,error:'Быстрый запуск доступен в приложении Windows'}),screenshot:async()=>({ok:false,error:'Скриншоты доступны в приложении Windows'}),toolsSettings:async()=>({ok:false}),screenshotFolder:async()=>({ok:false}),
     ayuFolder:async()=>({ok:false,error:'Доступно в Windows'}),downloads:async()=>({ok:false,error:'Доступно в Windows'}),

@@ -1,11 +1,11 @@
 const {backgroundWindowOptions,setupPreview,clipPreview}=require('./window-style.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
-const os=require('node:os');
 const {execFile}=require('node:child_process');
 const {promisify}=require('node:util');
 const runFile=promisify(execFile);
 const {randomUUID}=require('node:crypto');
+const {WindowsScreenshotFrame}=require('./screenshot-frame.cjs');
 function pixelCrop(rect,bounds,size){
  if(!rect||!['x','y','width','height'].every(k=>Number.isFinite(rect[k]))||rect.width<3||rect.height<3)throw Error('Выделите область побольше');
  const left=Math.max(0,Math.min(bounds.width,rect.x)),top=Math.max(0,Math.min(bounds.height,rect.y));
@@ -24,20 +24,14 @@ function shotSettings(input={},previous=shotDefaults){
  if(['cursor','primary'].includes(input.monitor)||Number.isSafeInteger(input.monitor))out.monitor=input.monitor;
  return out;
 }
-async function captureWindowsFrame(e,display,showCursor){
- const rect=e.screen.dipToScreenRect(null,display.bounds);
- const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'eclipse-shot-'));
- try{
-  const file=path.join(dir,'frame.png');
-  const script=path.join(__dirname,'screenshot-frame.ps1').replace('app.asar'+path.sep,'app.asar.unpacked'+path.sep);
-  await runFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',script,'-X',String(rect.x),'-Y',String(rect.y),'-Width',String(rect.width),'-Height',String(rect.height),'-IncludeCursor',showCursor?'1':'0','-OutputFile',file],{windowsHide:true,timeout:15000,maxBuffer:1024*1024});
-  const image=e.nativeImage.createFromBuffer(await fs.promises.readFile(file));
-  if(image.isEmpty())throw Error('Не удалось получить изображение выбранного экрана');return image;
- }finally{await fs.promises.rm(dir,{recursive:true,force:true});}
-}
 class DesktopTools{
  constructor(e,directory,onUpdate,options={}){
-  this.e=e;this.captureFrame=options.captureFrame!==undefined?options.captureFrame:(process.platform==='win32'?(display,showCursor)=>captureWindowsFrame(e,display,showCursor):null);this.file=path.join(directory,'desktop-tools.json');this.onUpdate=onUpdate;this.hideSurfaces=options.hideSurfaces||(()=>()=>{});this.wait=options.wait||(ms=>new Promise(r=>setTimeout(r,ms)));this.busy=false;this.error=null;this.remaining=0;this.launchingAll=false;this.viewers=new Map();this.processes=new Map();this.processProvider=options.processProvider;this.restoreOverlay=options.restoreOverlay||(()=>{});this.resetOverlay=options.resetOverlay||(()=>this.restoreOverlay());this.getTheme=options.getTheme||(()=>({}));
+  this.e=e;
+  if(options.captureFrame===undefined&&process.platform==='win32'&&e.nativeImage.createFromBitmap){
+   this.windowsFrame=new WindowsScreenshotFrame(e.screen,e.nativeImage,path.join(directory,'temp'));
+  }
+  this.captureFrame=options.captureFrame??(this.windowsFrame?this.windowsFrame.capture.bind(this.windowsFrame):null);
+  this.file=path.join(directory,'desktop-tools.json');this.onUpdate=onUpdate;this.hideSurfaces=options.hideSurfaces||(()=>()=>{});this.wait=options.wait||(ms=>new Promise(r=>setTimeout(r,ms)));this.busy=false;this.error=null;this.remaining=0;this.launchingAll=false;this.viewers=new Map();this.processes=new Map();this.processProvider=options.processProvider;this.restoreOverlay=options.restoreOverlay||(()=>{});this.resetOverlay=options.resetOverlay||(()=>this.restoreOverlay());this.getTheme=options.getTheme||(()=>({}));
   const folder=path.join(e.app.getPath('pictures'),'EclipseIsland');let saved={};try{saved=JSON.parse(fs.readFileSync(this.file,'utf8'));}catch{}
   this.config={...shotSettings(saved.config||{}),folder:typeof saved.config?.folder==='string'&&path.isAbsolute(saved.config.folder)?saved.config.folder:folder,copy:saved.config?.copy!==false};
   this.entries=Array.isArray(saved.entries)?saved.entries.filter(x=>typeof x?.id==='string'&&typeof x.name==='string'&&typeof x.target==='string'&&path.isAbsolute(x.target)&&['app','folder'].includes(x.kind)).slice(0,24).map(x=>({...x,icon:/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon||'')&&(x.icon||'').length<50000?x.icon:''})):[];
@@ -46,9 +40,10 @@ class DesktopTools{
   this.e.ipcMain.handle('screenshot-preview:action',async(event,action)=>{const item=this.viewerItem(event.sender);if(!item)throw Error('Unknown sender');if(!['copy','reveal'].includes(action))throw Error('Unknown action');return this.screenshot(action,item.id);});
   this.e.ipcMain.on('screenshot-preview:close',event=>{for(const [window]of this.viewers)if(!window.isDestroyed()&&window.webContents===event.sender)window.close();});
   this.e.ipcMain.handle('screenshot:frame',event=>{if(!this.selection||this.selection.window.isDestroyed()||event.sender!==this.selection.window.webContents)throw Error('Unknown sender');return this.selection.frame;});
-  this.e.ipcMain.on('screenshot:ready',event=>{const selection=this.selection;if(selection&&!selection.closing&&!selection.window.isDestroyed()&&event.sender===selection.window.webContents){selection.window.show();selection.window.focus();}});
+  this.e.ipcMain.on('screenshot:ready',event=>{const selection=this.selection;if(selection&&!selection.closing&&!selection.window.isDestroyed()&&event.sender===selection.window.webContents){if(process.platform==='win32')selection.window.setFullScreen(true);selection.window.show();selection.window.focus();}});
   this.e.ipcMain.on('screenshot:finish',(event,rect)=>{if(this.selection&&!this.selection.window.isDestroyed()&&event.sender===this.selection.window.webContents)this.selection.finish(rect);});
  }
+ warmScreenshot(){this.windowsFrame?.warm().catch(()=>{});}
  snapshot(){return {entries:this.entries,settings:this.config,recent:this.recent,busy:this.busy,remaining:this.remaining,launchingAll:this.launchingAll,error:this.error};}
  publish(){this.onUpdate(this.snapshot());}
  persist(){const temp=this.file+'.tmp';fs.writeFileSync(temp,JSON.stringify({entries:this.entries,config:this.config,recent:this.recent}));fs.renameSync(temp,this.file);}
@@ -113,7 +108,7 @@ class DesktopTools{
   else throw Error('Неизвестное действие');return {ok:true};
  }
  async select(image,display){
-  const window=new this.e.BrowserWindow({...backgroundWindowOptions(process.platform,{keyboard:true}),...display.bounds,frame:false,resizable:false,movable:false,skipTaskbar:true,alwaysOnTop:true,show:false,backgroundColor:'#111018',title:'EclipseIsland — Выделите область',webPreferences:{preload:path.join(__dirname,'screenshot-preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  const window=new this.e.BrowserWindow({...backgroundWindowOptions(process.platform,{keyboard:true}),...display.bounds,frame:false,thickFrame:false,hasShadow:false,resizable:false,movable:false,skipTaskbar:true,alwaysOnTop:true,show:false,backgroundColor:'#111018',title:'EclipseIsland — Выделите область',webPreferences:{preload:path.join(__dirname,'screenshot-preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   window.setAlwaysOnTop(true,'screen-saver');window.setMenuBarVisibility(false);window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',event=>event.preventDefault());
   return new Promise((resolve,reject)=>{
    let done=false,settled=false,result=null,failure;
@@ -125,7 +120,13 @@ class DesktopTools{
     window.setIgnoreMouseEvents?.(true);window.setFocusable?.(false);window.hide?.();window.destroy();
    };
    const timer=setTimeout(()=>finish(null),120000);timer.unref?.();
-   this.selection={window,frame:{image:'data:image/jpeg;base64,'+image.toJPEG(92).toString('base64'),width:display.bounds.width,height:display.bounds.height,pixelWidth:image.getSize().width,pixelHeight:image.getSize().height,theme:this.getTheme()},finish};
+   const preview=source=>{
+    const {width:pixelWidth,height:pixelHeight}=source.getSize();
+    return {image:'data:image/jpeg;base64,'+source.toJPEG(85).toString('base64'),pixelWidth,pixelHeight,theme:this.getTheme()};
+   };
+   const frame=image instanceof Promise?image.then(preview):preview(image);
+   this.selection={window,frame,finish};
+   if(frame instanceof Promise)frame.catch(error=>finish(null,error));
    window.on('closed',()=>{done=true;settle();});window.webContents.on('render-process-gone',()=>finish(null));
    window.loadFile(path.join(__dirname,'../src/screenshot-select.html')).catch(error=>finish(null,error));
   });
@@ -135,9 +136,20 @@ class DesktopTools{
   try{
    for(let n=config.countdown;n>0;n--){this.remaining=n;this.publish();await this.wait(1000);if(this.canceled)return {ok:true,canceled:true};}this.remaining=0;
    const display=config.monitor==='primary'?this.e.screen.getPrimaryDisplay():Number.isSafeInteger(config.monitor)?this.e.screen.getAllDisplays().find(x=>x.id===config.monitor):this.e.screen.getDisplayNearestPoint(this.e.screen.getCursorScreenPoint());if(!display)throw Error('Выбранный монитор отключён');
-   restore=await this.hideSurfaces(config);await this.wait(100);if(this.canceled)return {ok:true,canceled:true};
+   restore=await this.hideSurfaces(config);
+   if(!this.windowsFrame)await this.wait(100);
+   if(this.canceled)return {ok:true,canceled:true};
    let image;
-   if(this.captureFrame)image=await this.captureFrame(display,config.showCursor);
+   if(mode==='area'&&this.windowsFrame){
+    const pending=this.captureFrame(display,config.showCursor);
+    selected=true;
+    try{
+     const rect=await this.select(pending,display);
+     if(!rect)return {ok:true,canceled:true};
+     image=await pending;
+     image=image.crop(pixelCrop(rect,display.bounds,image.getSize()));
+    }finally{await pending.catch(()=>{});}
+   }else if(this.captureFrame)image=await this.captureFrame(display,config.showCursor);
    else{
     const sources=await this.e.desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.ceil(display.bounds.width*display.scaleFactor),height:Math.ceil(display.bounds.height*display.scaleFactor)}});
     const source=sources.find(x=>x.display_id===String(display.id))||(sources.length===1&&!sources[0].display_id&&this.e.screen.getAllDisplays().length===1?sources[0]:null);image=source?.thumbnail;
@@ -145,7 +157,7 @@ class DesktopTools{
    if(this.canceled)return {ok:true,canceled:true};
    if(!image||image.isEmpty())throw Error('Не удалось получить изображение выбранного экрана');
    if(mode!=='area'){restore?.();restore=null;}
-   if(mode==='area'){selected=true;const rect=await this.select(image,display);if(!rect)return {ok:true,canceled:true};image=image.crop(pixelCrop(rect,display.bounds,image.getSize()));}
+   if(mode==='area'&&!selected){selected=true;const rect=await this.select(image,display);if(!rect)return {ok:true,canceled:true};image=image.crop(pixelCrop(rect,display.bounds,image.getSize()));}
    if(config.maxHeight&&image.getSize().height>config.maxHeight)image=image.resize({height:config.maxHeight,quality:'best'});
    const {width,height}=image.getSize(),id=randomUUID(),name='EclipseIsland-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+id.slice(0,6)+'.'+config.format,file=path.join(config.folder,name);
    const png=config.format==='png'?image.toPNG():null,encoded=png||image.toJPEG(config.quality);fs.mkdirSync(config.folder,{recursive:true});fs.writeFileSync(file,encoded,{flag:'wx'});
@@ -157,6 +169,6 @@ class DesktopTools{
   }catch(error){this.error=error.message;return {ok:false,error:error.message};}
   finally{try{restore?.();}finally{this.busy=false;this.remaining=0;try{this.publish();}finally{try{if(selected)await this.resetOverlay();else this.restoreOverlay();}catch{}}}}
  }
- close(){this.canceled=true;this.selection?.finish(null);for(const [window]of this.viewers)if(!window.isDestroyed())window.destroy();}
+ close(){this.windowsFrame?.close();this.canceled=true;this.selection?.finish(null);for(const [window]of this.viewers)if(!window.isDestroyed())window.destroy();}
 }
 module.exports={DesktopTools,pixelCrop,shotSettings};

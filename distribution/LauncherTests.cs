@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -47,6 +47,9 @@ namespace EclipseIslandSetup {
     }
     var manifest=new Manifest{schema=1,version="0.9.0",launcherVersion=1,url="https://github.com/"+BuildConfig.Repository+"/releases/download/v0.9.0/EclipseIsland-app.zip",size=new FileInfo(zip).Length};
     using(var hash=SHA256.Create())using(var input=File.OpenRead(zip))manifest.sha256=BitConverter.ToString(hash.ComputeHash(input)).Replace("-","").ToLowerInvariant();Core.Verify(zip,manifest);Check(true,"payload hash verified");manifest.sha256=new string('0',64);Reject(()=>Core.Verify(zip,manifest),"corrupt payload rejected");
+    manifest.size=1000;
+    Core.ValidateManifest(manifest);Check(true,"manifest points to the exact release package");
+    manifest.version="0.9.1";Reject(()=>Core.ValidateManifest(manifest),"manifest cannot use payload from another version");
     var output=Path.Combine(root,"valid");Core.Extract(zip,output,"0.9.0");Check(File.Exists(Path.Combine(output,".complete")),"complete marker written after validation");
     string bad=Path.Combine(root,"bad.zip");using(var file=ZipFile.Open(bad,ZipArchiveMode.Create))using(var writer=new StreamWriter(file.CreateEntry("../escape.exe").Open()))writer.Write("bad");Reject(()=>Core.Extract(bad,Path.Combine(root,"bad"),"0.9.0"),"zip traversal rejected");Check(!File.Exists(Path.Combine(root,"escape.exe")),"zip cannot write outside staging");
     Reject(()=>Core.Extract(zip,Path.Combine(root,"wrong-version"),"0.9.1"),"bundle version mismatch rejected");

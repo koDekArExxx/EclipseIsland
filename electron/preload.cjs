@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('island', {
   retryLyrics:()=>ipcRenderer.invoke('lyrics:retry'),
   volume:delta=>ipcRenderer.invoke('system:volume',delta),
   compactWidth:value=>ipcRenderer.send('island:compact-width',value),
+  editIslandPosition:()=>ipcRenderer.invoke('island:edit-position'),
+  systemStats:()=>ipcRenderer.invoke('system:stats'),
   launcherProcesses:()=>ipcRenderer.invoke('launcher:processes'),
   inputReady:epoch=>ipcRenderer.send('island:input-ready',epoch),
   focusInput:value=>ipcRenderer.send('island:focus-input',value),

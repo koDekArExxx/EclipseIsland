@@ -64,3 +64,11 @@ Check(SessionPolicy.Choose(new[]{duplicateSpotify[1],new SessionCandidate("vlc",
 var baseKey=MediaPolicy.TrackKey("Spotify.exe","Track","Artist","Album",1);
 Check(SessionPolicy.TrackKey(baseKey,"old")!=SessionPolicy.TrackKey(baseKey,"new"),"session replacement invalidates artwork even with identical media tags");
 
+
+Check(TimelinePolicy.Read(0,0,0,0,31) == (0,31), "an available position survives unknown duration");
+Check(TimelinePolicy.Read(0,0,0,0,0).Position is null, "an empty timeline does not claim zero seconds");
+Check(TimelinePolicy.Read(0,0,15,155,25) == (140,10), "seek bounds provide duration and the right time origin");
+Check(TimelinePolicy.Advance(10,0,true,1.5,4) == 16, "a known position advances without a range");
+Check(TimelinePolicy.Advance(null,0,true,1,25) is null, "missing samples are not advanced");
+Check(TimelinePolicy.SeekTicks(10.5,0,0,15,155) == 255000000, "seek uses the same range origin as progress");
+Check(TimelinePolicy.SeekTicks(25,0,0,0,0) is null, "seeking without a range never sends a zero-time request");

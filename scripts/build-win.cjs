@@ -19,7 +19,7 @@ try{
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'build.json'),'utf8'));
  if(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,'ffmpeg.exe'))).digest('hex')!==manifest.sha256)throw Error('MP4 encoder is missing or damaged.');
 }catch(error){console.error(error.message);process.exit(1);}
-const result=spawnSync(process.execPath,[...(process.platform==='linux'?['--require',path.join(__dirname,'linux-nsis-uninstaller.cjs')]:[]),require.resolve('electron-builder/cli.js'),'--win','nsis',arch],{
+const result=spawnSync(process.execPath,[...(process.platform==='linux'?['--require',path.join(__dirname,'linux-nsis-uninstaller.cjs')]:[]),require.resolve('electron-builder/cli.js'),'--win','nsis',arch,'--publish','never'],{
   stdio:'inherit',env:{...process.env,ELECTRON_BUILDER_COMPRESSION_LEVEL:process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL||'5'}
 });
 if(result.error){console.error(result.error.message);process.exitCode=1;}else process.exitCode=result.status??1;

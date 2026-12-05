@@ -1,5 +1,10 @@
+const {normalize}=require('../src/island-position-core.js');
+const {processKey}=require('./foreground-monitor.cjs');
 const defaults = Object.freeze({
-  voiceEnabled:false, voiceMicrophone:'default', showLyrics:false,
+  islandPosition:null,
+  hudEnabled:false, hudSide:'left', hudCpu:true, hudMemory:true, hudDisk:false, hudGpu:false, hudVram:false,
+  hudCpuColor:'#a5e8ff', hudMemoryColor:'#d1aaff', hudDiskColor:'#ffcfac', hudGpuColor:'#b4e6a3', hudVramColor:'#ffb5d7',
+  hiddenInApps:[], voiceEnabled:false, voiceMicrophone:'default', showLyrics:false,
   crosshairEnabled:false, crosshairPreset:'cross', crosshairPixels:'0'.repeat(441), crosshairColor:'#7cff6b', crosshairScale:2, crosshairOpacity:100, crosshairOutline:true,
   ...{"advancedTheme":false,"separateIslandAccent":false,"sidebarColor":"#181322","cardColor":"#201a2b","mutedColor":"#a49aaf","lineColor":"#393145","islandSurface":"#120d1d","islandGradient":"#211831","islandText":"#f0ebfa","islandMuted":"#b2a7c0","islandAccent":"#bda2ff","islandBorder":"#665680","glowColor":"#bda2ff","shadowColor":"#000000","buttonColor":"#bda2ff","buttonText":"#21162f","gradientEnabled":true,"gradientAngle":145,"islandOpacity":100,"borderOpacity":45,"borderWidth":1,"shadowStrength":30,"shadowBlur":22,"compactRadius":30,"cardRadius":12},
   performanceMode: 'balanced', enabled: true, topmost: true, hoverExpand: true, sounds: true, reducedMotion: false, autoLaunch: true,
@@ -26,9 +31,23 @@ function sanitize(input = {}) {
   if(typeof input.mediaSource==='string'&&input.mediaSource.length>0&&input.mediaSource.length<=200&&!/[\x00-\x1f]/.test(input.mediaSource))out.mediaSource=input.mediaSource;
   for (const key of ['uiRenderer','islandRenderer','loaderRenderer']) if (['modern','liquid','frosted'].includes(input[key])) out[key] = input[key];
   for (const key of ["customAccent","surfaceColor","textColor","sidebarColor","cardColor","mutedColor","lineColor","islandSurface","islandGradient","islandText","islandMuted","islandAccent","islandBorder","glowColor","shadowColor","buttonColor","buttonText"]) if (typeof input[key] === 'string' && /^#[0-9a-f]{6}$/i.test(input[key])) out[key] = input[key].toLowerCase();
+  if(['left','right'].includes(input.hudSide))out.hudSide=input.hudSide;
+  for(const key of ['hudCpuColor','hudMemoryColor','hudDiskColor','hudGpuColor','hudVramColor']){
+    if(typeof input[key]==='string'&&/^#[0-9a-f]{6}$/i.test(input[key]))out[key]=input[key].toLowerCase();
+  }
+  out.islandPosition=normalize(input.islandPosition);
   if (input.monitor === 'primary' || (typeof input.monitor === 'number' && Number.isInteger(input.monitor))) out.monitor = input.monitor;
   if(typeof input.ayuDownloadFolder==='string'&&input.ayuDownloadFolder.length<1024&&require('node:path').isAbsolute(input.ayuDownloadFolder)&&!/[\x00-\x1f]/.test(input.ayuDownloadFolder))out.ayuDownloadFolder=input.ayuDownloadFolder;
   if(typeof input.voiceMicrophone==='string'&&input.voiceMicrophone.length>0&&input.voiceMicrophone.length<=1024&&!/[\x00-\x1f]/.test(input.voiceMicrophone))out.voiceMicrophone=input.voiceMicrophone;
+  if(Array.isArray(input.hiddenInApps)){
+    const paths=new Map();
+    for(const target of input.hiddenInApps.slice(0,128)){
+      const key=processKey(target);
+      if(key&&!paths.has(key))paths.set(key,target);
+      if(paths.size===32)break;
+    }
+    out.hiddenInApps=[...paths.values()];
+  }
   const crosshair=require('../src/crosshair-core.js');
   if(['custom',...Object.keys(crosshair.presets)].includes(input.crosshairPreset))out.crosshairPreset=input.crosshairPreset;
   if(crosshair.valid(input.crosshairPixels))out.crosshairPixels=input.crosshairPixels;

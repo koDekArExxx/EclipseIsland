@@ -2,9 +2,9 @@ const {spawn}=require('node:child_process'),readline=require('node:readline'),pa
 // Continuous encoded input -> independently indexed segments, without decoding
 // frames or periodically stopping/recreating MediaRecorder.
 class ReplayMuxer{
- constructor(binary,root,onSegment,{spawnProcess=spawn}={}){
+ constructor(binary,root,onSegment,{spawnProcess=spawn,requireAudio=false}={}){
   this.root=root;this.onSegment=onSegment;this.prefix='segment-'+crypto.randomBytes(8).toString('hex')+'-';this.writes=Promise.resolve();this.seen=new Set();this.error='';this.bytes=0;
-  const args=['-hide_banner','-nostdin','-v','error','-n','-fflags','+genpts','-probesize','2097152','-analyzeduration','1000000','-i','pipe:0','-map','0:v:0','-map','0:a:0?','-c','copy','-f','segment','-segment_format','matroska','-segment_time','1','-reset_timestamps','1','-segment_list','pipe:1','-segment_list_type','csv','-segment_list_size','1',this.prefix+'%09d.mkv'];
+  const args=['-hide_banner','-nostdin','-v','error','-n','-fflags','+genpts','-i','pipe:0','-map','0:v:0','-map',requireAudio?'0:a:0':'0:a:0?','-c','copy','-f','segment','-segment_format','matroska','-segment_time','1','-reset_timestamps','1','-segment_list','pipe:1','-segment_list_type','csv','-segment_list_size','1',this.prefix+'%09d.mkv'];
   this.child=spawnProcess(binary,args,{cwd:root,windowsHide:true,stdio:['pipe','pipe','pipe'],shell:false});
   try{if(this.child.pid)os.setPriority(this.child.pid,os.constants.priority.PRIORITY_BELOW_NORMAL);}catch{}
   this.child.stderr.on('data',chunk=>{this.error=(this.error+String(chunk)).slice(-1800);});

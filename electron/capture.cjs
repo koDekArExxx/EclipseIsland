@@ -18,6 +18,7 @@ class CaptureController{
   });
   electron.ipcMain.on('capture-worker:state',(event,patch)=>{
    if(!worker(event)||!this.current||this.finishing)return;
+   if(Array.isArray(patch.audioWarnings))this.state.warnings=patch.audioWarnings;
    if(['countdown','recording','paused'].includes(patch.status))this.state={...this.state,...patch,bytes:this.current.bytes};
    if(patch.status==='recording'||patch.status==='paused'){this.current.started=true;clearTimeout(this.startTimer);}
    this.publish();
@@ -48,9 +49,11 @@ class CaptureController{
   try{
    await this.recovery;await this.verifyEncoder();
    const sources=await this.e.desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:0,height:0}});
-   const requested=this.store.settings.source;const source=requested?sources.find(x=>x.id===requested):(sources.find(x=>x.id.startsWith('screen:')&&x.display_id===String(this.e.screen?.getPrimaryDisplay?.()?.id))||sources.find(x=>x.id.startsWith('screen:')));
+   const primary=String(this.e.screen?.getPrimaryDisplay?.()?.id);
+   const desktop=sources.find(x=>x.id.startsWith('screen:')&&x.display_id===primary)||sources.find(x=>x.id.startsWith('screen:'));
+   const requested=this.store.settings.source;const source=requested?sources.find(x=>x.id===requested):desktop;
    if(!source)throw Error('Источник недоступен. Выберите экран или окно заново');
-   this.current=await this.store.create();this.current.config={...this.store.settings,sourceId:source.id};this.writes=Promise.resolve();this.source=source;
+   this.current=await this.store.create();this.current.config={...this.store.settings,sourceId:source.id,loopbackSourceId:desktop?.id};this.writes=Promise.resolve();this.source=source;
    this.state={...this.state,name:path.basename(this.current.file),source:source.name};
    this.onProtection(this.current.config);
    const window=new this.e.BrowserWindow({...backgroundWindowOptions(process.platform),width:360,height:180,title:'EclipseIsland — запись',webPreferences:{preload:path.join(__dirname,'capture-preload.cjs'),partition:'eclipse-recorder',contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false,autoplayPolicy:'no-user-gesture-required'}});

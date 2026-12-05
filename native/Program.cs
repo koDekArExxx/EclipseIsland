@@ -51,6 +51,7 @@ static class Program {
     static async Task Main(string[] args) {
         Console.InputEncoding = new UTF8Encoding(false);
         Console.OutputEncoding = new UTF8Encoding(false);
+        if(args.Length==2&&args[0]=="-ForegroundMonitor"&&int.TryParse(args[1],out var parent)){await ForegroundMonitor.Run(parent);return;}
         if(args.Contains("-VolumeOnly")){SystemVolume.Run();return;}
         if(args.Contains("-VoiceDevices")){VoiceDevices.Print();return;}
         if(args.Contains("-VoiceOnly")){int i=Array.IndexOf(args,"-VoiceDirectory");if(i>=0&&i+1<args.Length){int a=Array.IndexOf(args,"-VoiceAssets");int m=Array.IndexOf(args,"-VoiceMicrophone");await VoiceHost.Run(args[i+1],a>=0&&a+1<args.Length?args[a+1]:"",m>=0&&m+1<args.Length?args[m+1]:"default");}return;}
@@ -121,7 +122,7 @@ static class Program {
                 bool ok=await Deadline(async ()=>command.action switch {
                     "next" => await target.TrySkipNextAsync(),
                     "previous" => await target.TrySkipPreviousAsync(),
-                    "toggle" => await target.TryTogglePlayPauseAsync(),
+                    "toggle" => await Toggle(target),
                     "pause" => await target.TryPauseAsync(),
                     "play" => await target.TryPlayAsync(),
                     "seek" when command.seconds is double seconds && double.IsFinite(seconds) && seconds>=0 && seconds<=604800 => await Seek(target,seconds),
@@ -135,9 +136,17 @@ static class Program {
             catch(Exception error) {Report("command",error);Send(new {type="reply",id=command.id,ok=false});}
         }
     }
+    static async Task<bool> Toggle(Session target) {
+        var playback=target.GetPlaybackInfo();
+        if(playback.Controls.IsPlayPauseToggleEnabled&&await target.TryTogglePlayPauseAsync())return true;
+        return playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
+            ? playback.Controls.IsPauseEnabled&&await target.TryPauseAsync()
+            : playback.Controls.IsPlayEnabled&&await target.TryPlayAsync();
+    }
     static async Task<bool> Seek(Session target,double seconds) {
         var t=target.GetTimelineProperties();
-        return await target.TryChangePlaybackPositionAsync(TimelinePolicy.SeekTicks(seconds,t.StartTime.TotalSeconds,t.EndTime.TotalSeconds,t.MinSeekTime.TotalSeconds,t.MaxSeekTime.TotalSeconds));
+        var ticks=TimelinePolicy.SeekTicks(seconds,t.StartTime.TotalSeconds,t.EndTime.TotalSeconds,t.MinSeekTime.TotalSeconds,t.MaxSeekTime.TotalSeconds);
+        return ticks is long position&&await target.TryChangePlaybackPositionAsync(position);
     }
     static void MetadataChanged(Session sender, MediaPropertiesChangedEventArgs args) {
         try{
@@ -157,7 +166,7 @@ static class Program {
     record SessionList(SessionEntry[] all,SessionEntry? current);
     record TrackSnapshot(Properties media,string key,string title,string artist);
     record PlaybackSnapshot(bool playing,bool canToggle,bool canNext,bool canPrevious,bool canSeek,double rate);
-    record TimelineSnapshot(double duration,double position,DateTimeOffset updated);
+    record TimelineSnapshot(double duration,double? position,DateTimeOffset updated);
     static SessionList ReadSessions(Manager manager) {
         var all=new List<SessionEntry>();
         foreach(var session in manager.GetSessions()){try{all.Add(Entry(session));}catch(Exception error){Report("enumerate-session",error);}}
@@ -168,7 +177,12 @@ static class Program {
     static async Task<TrackSnapshot> ReadTrack(Session session,string source,string token) {
         var p=await session.TryGetMediaPropertiesAsync();
         string title=p.Title,artist=p.Artist;
-        return new TrackSnapshot(p,SessionPolicy.TrackKey(MediaPolicy.TrackKey(source,title,artist,p.AlbumTitle,p.TrackNumber),token),title,artist);
+        var key=SessionPolicy.TrackKey(MediaPolicy.TrackKey(source,title,artist,p.AlbumTitle,p.TrackNumber),token);
+        if(source.Contains("telegram",StringComparison.OrdinalIgnoreCase)||source.Contains("ayugram",StringComparison.OrdinalIgnoreCase)){
+            if(string.IsNullOrWhiteSpace(title))title=p.Subtitle;
+            if(string.IsNullOrWhiteSpace(artist))artist=!string.IsNullOrWhiteSpace(p.AlbumArtist)?p.AlbumArtist:(p.Subtitle!=title?p.Subtitle:"");
+        }
+        return new TrackSnapshot(p,key,title,artist);
     }
     static async Task<SessionProbe> ReadProbe(Session session,bool inspectTrack){
         bool playing=session.GetPlaybackInfo().PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -180,12 +194,14 @@ static class Program {
     }
     static PlaybackSnapshot ReadPlayback(Session session) {
         var p=session.GetPlaybackInfo();var c=p.Controls;
-        return new PlaybackSnapshot(p.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
-            c.IsPlayPauseToggleEnabled,c.IsNextEnabled,c.IsPreviousEnabled,c.IsPlaybackPositionEnabled,p.PlaybackRate??1);
+        var playing=p.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        return new PlaybackSnapshot(playing,
+            c.IsPlayPauseToggleEnabled||(playing?c.IsPauseEnabled:c.IsPlayEnabled),c.IsNextEnabled,c.IsPreviousEnabled,c.IsPlaybackPositionEnabled,TimelinePolicy.Rate(p.PlaybackRate??1));
     }
     static TimelineSnapshot ReadTimeline(Session session) {
         var t=session.GetTimelineProperties();
-        return new TimelineSnapshot(TimelinePolicy.Duration(t.StartTime.TotalSeconds,t.EndTime.TotalSeconds),TimelinePolicy.Position(t.StartTime.TotalSeconds,t.Position.TotalSeconds,t.EndTime.TotalSeconds),t.LastUpdatedTime);
+        var data=TimelinePolicy.Read(t.StartTime.TotalSeconds,t.EndTime.TotalSeconds,t.MinSeekTime.TotalSeconds,t.MaxSeekTime.TotalSeconds,t.Position.TotalSeconds);
+        return new TimelineSnapshot(data.Duration,data.Position,t.LastUpdatedTime);
     }
     static async Task MediaLoop(Manager manager) {
         using var selection=new IndependentPoll<SessionList>();
@@ -212,7 +228,7 @@ static class Program {
         void SessionChanged(SessionEntry? entry,string preferred) {
             var selected=entry?.session;string selectedSource=entry?.id??"";
             if((entry?.token??"")!=sessionToken) {
-                generation++;key="";title="";artist="";currentProperties=null;
+                generation++;key="";title="";artist="";currentProperties=null;playing=false;playbackRate=1;
                 MediaCancellation.Cancel(artCancel);artwork=null;coverReady=false;source=selectedSource;sessionToken=entry?.token??"";Interlocked.Exchange(ref ActiveIdentity,entry?.identity??0);
                 metadata.RequestNow();playback.RequestNow();timeline.RequestNow();
             }
@@ -298,7 +314,7 @@ static class Program {
                             if(changed){generation++;playback.RequestNow();timeline.RequestNow();metadata.RequestNow();MediaCancellation.Cancel(artCancel);artwork=null;key=nextKey;coverReady=false;nextArt=0;artRefreshUntil=now+4000;}
                             title=properties.title;artist=properties.artist;
                             var fields=new Dictionary<string,object?>{["metadataError"]="",["artworkStatus"]=coverReady?"ready":artwork is {IsCompletedSuccessfully:true} && !artwork.Result?"missing":"loading"};
-                            if(changed){fields["position"]=0;fields["duration"]=0;}
+                            if(changed){fields["position"]=null;fields["duration"]=0;fields["canSeek"]=false;}
                             Fields(fields);
                             Send(new {type="health",status="metadata-ready"});
                         }
@@ -311,7 +327,7 @@ static class Program {
                         else {
                             playing=info.playing;playbackRate=info.rate;
                             if(observations.TryGetValue(sessionToken,out var observed))observations[sessionToken]=observed with {playing=playing};
-                            Fields(new {playing,info.canToggle,info.canNext,info.canPrevious,info.canSeek});
+                            Fields(new {playing,playbackRate,info.canToggle,info.canNext,info.canPrevious,info.canSeek});
                         }
                     }
                     playback.Start(()=>Task.FromResult(ReadPlayback(selected)),generation,now<fastUntil?250:500);
@@ -319,7 +335,7 @@ static class Program {
                         if(timelineError is not null)Report("timeline",timelineError);
                         else {
                             double duration=position.duration;
-                            double seconds=TimelinePolicy.Advance(position.position,duration,playing,playbackRate,(DateTimeOffset.UtcNow-position.updated).TotalSeconds);
+                            double? seconds=TimelinePolicy.Advance(position.position,duration,playing,playbackRate,(DateTimeOffset.UtcNow-position.updated).TotalSeconds);
                             Fields(new {duration,position=seconds});
                         }
                     }
@@ -358,26 +374,41 @@ static class Program {
             timeout.CancelAfter(4000);var token=timeout.Token;
             using var stream=await properties.Thumbnail.OpenReadAsync().AsTask(token);
             if(stream.Size==0 || stream.Size>16*1024*1024)throw new InvalidDataException("Invalid thumbnail size");
-            var decoder=await BitmapDecoder.CreateAsync(stream).AsTask(token);
-            double scale=Math.Min(1,512d/Math.Max(decoder.PixelWidth,decoder.PixelHeight));
-            uint width=Math.Max(1,(uint)(decoder.PixelWidth*scale)),height=Math.Max(1,(uint)(decoder.PixelHeight*scale));
-            var pixels=await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,
-                new BitmapTransform {ScaledWidth=width,ScaledHeight=height},ExifOrientationMode.IgnoreExifOrientation,ColorManagementMode.ColorManageToSRgb).AsTask(token);
-            using var output=new InMemoryRandomAccessStream();
-            var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,output).AsTask(token);
-            encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,width,height,96,96,pixels.DetachPixelData());
-            await encoder.FlushAsync().AsTask(token);
-            using var reader=new DataReader(output.GetInputStreamAt(0));
-            uint loaded=await reader.LoadAsync((uint)output.Size).AsTask(token);
-            if(loaded!=output.Size)throw new InvalidDataException("Incomplete cover");
-            byte[] bytes=new byte[loaded];reader.ReadBytes(bytes);
+            string mime="png";
+            byte[] bytes;
+            try {
+                var decoder=await BitmapDecoder.CreateAsync(stream).AsTask(token);
+                double scale=Math.Min(1,512d/Math.Max(decoder.PixelWidth,decoder.PixelHeight));
+                uint width=Math.Max(1,(uint)(decoder.PixelWidth*scale)),height=Math.Max(1,(uint)(decoder.PixelHeight*scale));
+                var pixels=await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,
+                    new BitmapTransform {ScaledWidth=width,ScaledHeight=height},ExifOrientationMode.IgnoreExifOrientation,ColorManagementMode.ColorManageToSRgb).AsTask(token);
+                using var output=new InMemoryRandomAccessStream();
+                var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,output).AsTask(token);
+                encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,width,height,96,96,pixels.DetachPixelData());
+                await encoder.FlushAsync().AsTask(token);
+                bytes=await ReadCoverBytes(output,token);
+            } catch(Exception error) when(error is not OperationCanceledException && stream.Size<=2*1024*1024) {
+                bytes=await ReadCoverBytes(stream,token);
+                mime=bytes.AsSpan().StartsWith(new byte[]{255,216,255})?"jpeg":
+                    bytes.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10})?"png":
+                    bytes.Length>=12&&bytes.AsSpan(0,4).SequenceEqual("RIFF"u8)&&bytes.AsSpan(8,4).SequenceEqual("WEBP"u8)?"webp":"";
+                if(mime.Length==0)throw;
+            }
             token.ThrowIfCancellationRequested();
-            Send(new {type="artwork",trackKey=key,artwork="data:image/png;base64,"+Convert.ToBase64String(bytes)});
+            Send(new {type="artwork",trackKey=key,artwork="data:image/"+mime+";base64,"+Convert.ToBase64String(bytes)});
             return true;
         } catch(OperationCanceledException error) {
             if(!cancellation.IsCancellationRequested && !Shutdown.IsCancellationRequested){Report("artwork-timeout",error);Send(new {type="artwork",trackKey=key,artwork=(string?)null});}
             return false;
         }
         catch(Exception error) {if(!cancellation.IsCancellationRequested){Report("artwork",error);Send(new {type="artwork",trackKey=key,artwork=(string?)null});}return false;}
+    }
+    static async Task<byte[]> ReadCoverBytes(IRandomAccessStream source,CancellationToken token){
+        using var reader=new DataReader(source.GetInputStreamAt(0));
+        uint loaded=await reader.LoadAsync((uint)source.Size).AsTask(token);
+        if(loaded!=source.Size)throw new InvalidDataException("Incomplete cover");
+        byte[] bytes=new byte[loaded];
+        reader.ReadBytes(bytes);
+        return bytes;
     }
 }

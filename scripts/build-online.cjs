@@ -15,7 +15,7 @@ try{
  const configPath=path.join(output,'builder.json');fs.writeFileSync(configPath,JSON.stringify(config));
  run(process.execPath,[require.resolve('electron-builder/cli.js'),'--win','dir','--x64','--publish','never','--config',configPath]);
  const appDir=path.join(output,'app/win-unpacked');
- run('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'distribution/Build-Launcher.ps1'),'-Repository',repo]);
+ run('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'distribution/Build-Launcher.ps1'),'-Repository',repo,'-Version',version]);
  const launcher=path.join(output,'EclipseIsland-Setup.exe');
  fs.copyFileSync(launcher,path.join(appDir,'EclipseIsland-Launcher.exe'));
  fs.writeFileSync(path.join(appDir,'bundle.json'),JSON.stringify({version,platform:'win32',arch:'x64',launcher:{sha256:hash(launcher)}}));
