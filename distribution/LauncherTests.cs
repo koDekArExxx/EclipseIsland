@@ -33,10 +33,11 @@ namespace EclipseIslandSetup {
   [STAThread]static void Main(){
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);CheckControls();
    var theme=SetupTheme.FromSettings(new System.Collections.Generic.Dictionary<string,object>{{"accent","blue"},{"surfaceColor","#15121f"},{"reducedMotion",true},{"loaderRenderer","frosted"}});
-   Check(theme.Accent.R==179&&theme.Accent.G==214&&theme.Accent.B==255&&theme.Surface.R==21,"launcher follows the application palette");
-   Check(theme.ReducedMotion&&theme.Renderer=="frosted","launcher follows loader and reduced-motion preferences");
+   Check(theme.Accent.ToArgb()==Color.FromArgb(223,223,223).ToArgb()&&theme.Surface.ToArgb()==Color.FromArgb(8,8,8).ToArgb(),"launcher keeps a neutral black palette");
+   Check(theme.ReducedMotion,"launcher follows reduced-motion preferences");
+   using(var art=SetupDrawing.LoadWinterArt())Check(art!=null&&art.Width==1120&&art.Height==820,"winter launcher artwork is embedded at 2x");
    var invalid=SetupTheme.FromSettings(new System.Collections.Generic.Dictionary<string,object>{{"surfaceColor","invalid"},{"textColor",5},{"accent","unknown"},{"reducedMotion","wrong type"}});
-   Check(invalid.Surface.R==18&&invalid.Accent.R==189&&!invalid.ReducedMotion,"malformed theme settings retain safe defaults");
+   Check(invalid.Surface.R==8&&invalid.Accent.R==223&&!invalid.ReducedMotion,"malformed theme settings retain safe defaults");
    Check(Core.ParseVersion("0.9.1")>Core.ParseVersion("0.9.0"),"version ordering");Reject(()=>Core.ParseVersion("../bad"),"invalid versions rejected");
    Reject(()=>Core.ValidateUrl(new Uri("http://github.com/test/file")),"TLS required");Reject(()=>Core.ValidateUrl(new Uri("https://evil.example/test")),"foreign hosts rejected");
    string root=Path.Combine(Path.GetTempPath(),"EclipseLauncherTest-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);

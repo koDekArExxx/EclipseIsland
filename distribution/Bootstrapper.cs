@@ -75,22 +75,24 @@ namespace EclipseIslandSetup {
   public static string RunningApp(){foreach(var p in Process.GetProcessesByName("EclipseIsland")){try{if(p.Id==Process.GetCurrentProcess().Id)continue;string file=p.MainModule.FileName;if(!file.Equals(Launcher,StringComparison.OrdinalIgnoreCase))return file;}catch{}}return null;}
  }
  public sealed class SetupTheme {
-  public Color Surface=Color.FromArgb(18,13,29),Text=Color.FromArgb(240,235,250),Accent=Color.FromArgb(189,162,255);
-  public bool ReducedMotion;public string Renderer="modern";
+  public readonly Color Surface=Color.FromArgb(8,8,8),Text=Color.FromArgb(242,242,242),Accent=Color.FromArgb(223,223,223);
+  public bool ReducedMotion;
   public static Color Mix(Color a,Color b,float amount){return Color.FromArgb((int)(a.R+(b.R-a.R)*amount),(int)(a.G+(b.G-a.G)*amount),(int)(a.B+(b.B-a.B)*amount));}
   public static SetupTheme Load(){var theme=new SetupTheme();try{string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"EclipseIsland","settings.json");if(new FileInfo(file).Length>262144)return theme;var data=Core.Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file));return FromSettings(data);}catch{return theme;}}
-  public static SetupTheme FromSettings(Dictionary<string,object> data){var t=new SetupTheme();object value;
-   if(data==null)return t;if(data.TryGetValue("surfaceColor",out value))t.Surface=ReadColor(value,t.Surface);if(data.TryGetValue("textColor",out value))t.Text=ReadColor(value,t.Text);
-   string accent=data.TryGetValue("accent",out value)?value as string:null;var palettes=new Dictionary<string,string>{{"mint","#bcebc5"},{"violet","#bda2ff"},{"blue","#b3d6ff"},{"peach","#f2ccb2"},{"rose","#f5a1ca"},{"amber","#efcb7b"}};
-   if(accent=="custom"&&data.TryGetValue("customAccent",out value))t.Accent=ReadColor(value,t.Accent);else if(accent!=null&&palettes.ContainsKey(accent))t.Accent=ReadColor(palettes[accent],t.Accent);
-   if(data.TryGetValue("reducedMotion",out value)&&value is bool)t.ReducedMotion=(bool)value;if(data.TryGetValue("loaderRenderer",out value)&&new[]{"modern","liquid","frosted"}.Contains(value as string))t.Renderer=(string)value;return t;
+  public static SetupTheme FromSettings(Dictionary<string,object> data){
+   object value;
+   return new SetupTheme{ReducedMotion=data!=null&&data.TryGetValue("reducedMotion",out value)&&value is bool&&(bool)value};
   }
-  static Color ReadColor(object value,Color fallback){string s=value as string;if(s==null||!System.Text.RegularExpressions.Regex.IsMatch(s,"^#[a-fA-F0-9]{6}$"))return fallback;return ColorTranslator.FromHtml(s);}
  }
  public static class SetupDrawing {
   public static void ChildBackdrop(Graphics g,Control control,SetupTheme theme){
-   var parent=control.Parent;Rectangle area=parent==null?new Rectangle(0,0,560,410):new Rectangle(-control.Left,-control.Top,Math.Max(1,parent.ClientSize.Width),Math.Max(1,parent.ClientSize.Height));
-   using(var brush=new System.Drawing.Drawing2D.LinearGradientBrush(area,SetupTheme.Mix(theme.Surface,theme.Accent,.055f),theme.Surface,45f))g.FillRectangle(brush,control.ClientRectangle);
+   using(var brush=new SolidBrush(theme.Surface))g.FillRectangle(brush,control.ClientRectangle);
+  }
+  public static Bitmap LoadWinterArt(){
+   using(var stream=typeof(SetupDrawing).Assembly.GetManifestResourceStream("WinterLauncher.png")){
+    if(stream==null)return null;
+    using(var image=Image.FromStream(stream))return new Bitmap(image);
+   }
   }
   public static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF r,float radius){var p=new System.Drawing.Drawing2D.GraphicsPath();float d=Math.Min(radius*2,Math.Min(r.Width,r.Height));p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.Right-d,r.Y,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.X,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;}
   public static void Text(Graphics g,string text,float size,Color color,RectangleF rect,bool bold=false){using(var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))using(var brush=new SolidBrush(color))using(var format=new StringFormat{Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.LineLimit})g.DrawString(text,font,brush,rect,format);}
@@ -98,22 +100,36 @@ namespace EclipseIslandSetup {
  public sealed class SetupSurface:Control {
   public readonly SetupTheme Theme;public string Heading="Проверяем обновления…",Detail="Ищем последнюю версию EclipseIsland",Phase="ПРОВЕРКА ОБНОВЛЕНИЙ";public int Step;public bool Failed,Indeterminate=true;public float Target;
   float shown;readonly Stopwatch clock=Stopwatch.StartNew();long lastTick;readonly System.Windows.Forms.Timer animation=new System.Windows.Forms.Timer();
-  public SetupSurface(SetupTheme theme){Theme=theme;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);BackColor=theme.Surface;AccessibleRole=AccessibleRole.Pane;animation.Interval=16;animation.Tick+=(s,e)=>{long now=clock.ElapsedMilliseconds;float dt=Math.Min(100,now-lastTick);lastTick=now;shown+=(Target-shown)*(1-(float)Math.Exp(-dt/90));Invalidate(Scaled(new Rectangle(36,258,488,27)));if(!Indeterminate&&Math.Abs(shown-Target)<.05f){shown=Target;animation.Stop();}};}
+  readonly Bitmap winterArt=SetupDrawing.LoadWinterArt();
+  public SetupSurface(SetupTheme theme){
+   Theme=theme;
+   SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+   BackColor=theme.Surface;AccessibleRole=AccessibleRole.Pane;animation.Interval=33;
+   animation.Tick+=(s,e)=>{
+    long now=clock.ElapsedMilliseconds;float dt=Math.Min(100,now-lastTick);lastTick=now;
+    shown+=(Target-shown)*(1-(float)Math.Exp(-dt/90));
+    if(!Indeterminate&&Math.Abs(shown-Target)<.05f)shown=Target;
+    Invalidate(Scaled(new Rectangle(36,258,488,27)));
+    Invalidate(Scaled(new Rectangle(0,83,560,24)));
+    Invalidate(Scaled(new Rectangle(0,23,23,364)));
+    Invalidate(Scaled(new Rectangle(537,23,23,364)));
+   };
+  }
   Rectangle Scaled(Rectangle r){float s=ClientSize.Width/560f;return Rectangle.Ceiling(new RectangleF(r.X*s,r.Y*s,r.Width*s,r.Height*s));}
   public void Changed(){AccessibleName=Heading;AccessibleDescription=Detail;Invalidate();if(Theme.ReducedMotion){shown=Target;animation.Stop();}else if(Visible&&!Failed&&(!IsHandleCreated||FindForm()==null||FindForm().WindowState!=FormWindowState.Minimized)){lastTick=clock.ElapsedMilliseconds;animation.Start();}else animation.Stop();}
   protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);Changed();}
-  protected override void Dispose(bool disposing){if(disposing)animation.Dispose();base.Dispose(disposing);}
+  protected override void Dispose(bool disposing){if(disposing){animation.Dispose();if(winterArt!=null)winterArt.Dispose();}base.Dispose(disposing);}
   protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;g.ScaleTransform(ClientSize.Width/560f,ClientSize.Width/560f);PaintSurface(g);}
   public void PaintSurface(Graphics g){var t=Theme;Color muted=SetupTheme.Mix(t.Surface,t.Text,.58f),line=SetupTheme.Mix(t.Surface,t.Text,.11f),accent=Failed?Color.FromArgb(255,158,172):t.Accent;
-   g.Clear(t.Surface);using(var glow=new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0,0,560,410),SetupTheme.Mix(t.Surface,t.Accent,.055f),t.Surface,45f))g.FillRectangle(glow,0,0,560,410);
-   // The real DWM frame owns the outer border and rounded corners.
-   using(var tile=SetupDrawing.Round(new RectangleF(28,28,48,48),15)){
-    using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(28,28,48,48),SetupTheme.Mix(t.Surface,t.Accent,.16f),SetupTheme.Mix(t.Surface,t.Accent,.04f),90f))g.FillPath(fill,tile);using(var pen=new Pen(Color.FromArgb(65,t.Accent)))g.DrawPath(pen,tile);
+   g.Clear(t.Surface);
+   if(winterArt!=null){
+    g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+    g.DrawImage(winterArt,new Rectangle(0,0,560,410));
    }
-   PointF[] star={new PointF(52,38),new PointF(56,48),new PointF(66,52),new PointF(56,56),new PointF(52,66),new PointF(48,56),new PointF(38,52),new PointF(48,48)};using(var pen=new Pen(t.Accent,2.4f)){pen.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;g.DrawPolygon(pen,star);}
+   if(!t.ReducedMotion)PaintSnow(g,clock.Elapsed.TotalSeconds);
    SetupDrawing.Text(g,"EclipseIsland",23,t.Text,new RectangleF(90,30,340,32),true);SetupDrawing.Text(g,"Установка и обновления",12,muted,new RectangleF(91,63,335,20));
    Rectangle card=new Rectangle(24,108,512,188);using(var shape=SetupDrawing.Round(card,20)){
-    using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(card,SetupTheme.Mix(t.Surface,t.Text,t.Renderer=="frosted"?.065f:.035f),SetupTheme.Mix(t.Surface,t.Text,.014f),110f))g.FillPath(fill,shape);
+    using(var fill=new SolidBrush(Color.FromArgb(20,20,20)))g.FillPath(fill,shape);
     using(var pen=new Pen(SetupTheme.Mix(line,t.Accent,.12f)))g.DrawPath(pen,shape);
    }
    SetupDrawing.Text(g,Phase,10,accent,new RectangleF(44,131,410,20),true);SetupDrawing.Text(g,Heading,22,t.Text,new RectangleF(42,160,474,57),true);SetupDrawing.Text(g,Detail,12,muted,new RectangleF(44,224,472,35));
@@ -125,6 +141,22 @@ namespace EclipseIslandSetup {
    using(var pen=new Pen(line))g.DrawLine(pen,28,355,532,355);
    if(!Failed)SetupDrawing.Text(g,"EclipseIsland · Windows",10,muted,new RectangleF(390,375,150,20));
   }
+  static void PaintSnow(Graphics g,double seconds){
+   using(var pen=new Pen(Color.FromArgb(104,218,233,247),.75f)){
+    for(int i=0;i<18;i++){
+     float x=i<12?(i%2==0?8:548)+i%3*3:64+(i-12)*87;
+     float y=i<12?28+(float)((i*37+seconds*(11+i%4*3))%350):88+(float)((i*7+seconds*5)%14);
+     float radius=1.8f+i%3*.45f;
+     int arms=3;
+     for(int arm=0;arm<arms;arm++){
+      double angle=arm*Math.PI/arms+i*.23+seconds*.22;
+      float dx=(float)Math.Cos(angle)*radius,dy=(float)Math.Sin(angle)*radius;
+      g.DrawLine(pen,x-dx,y-dy,x+dx,y+dy);
+     }
+    }
+   }
+  }
+
  }
  public sealed class SetupButton:Control,IButtonControl {
   readonly SetupTheme theme;readonly bool primary;bool hover,pressed,isDefault;public string Glyph;

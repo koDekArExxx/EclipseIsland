@@ -4,6 +4,7 @@ const island=document.querySelector('.island');
 const grid=document.querySelector('.grid');
 const toolbar=document.querySelector('.toolbar');
 let point,drag,finished=false;
+window.EclipseWinter.mount(document.body,{flakes:20});
 
 function move(x,y,snap){
  const width=island.offsetWidth,height=island.offsetHeight;
@@ -46,9 +47,7 @@ window.addEventListener('keydown',event=>{if(event.key==='Escape')finish(api.can
 api.init().then(data=>{
  island.style.width=Math.min(innerWidth,Math.round(328*data.scale/100))+'px';
  island.style.height=Math.round(50*data.scale/100)+'px';
- island.style.backgroundColor=data.surface;
- island.style.borderColor=data.accent;
- island.style.color=data.text;
+ document.documentElement.classList.toggle('reduced-motion',data.reducedMotion===true);
  move((data.position?.x??.5)*innerWidth,data.position?data.position.y*innerHeight:data.offset+core.inset,false);
  api.ready();
 }).catch(()=>finish(api.cancel));

@@ -228,7 +228,7 @@ function registerIPC() {
     if(dashboardVisible)host.hide();
     try{
       const data={position:settings.islandPosition,offset:settings.offset,scale:settings.scale,
-        surface:settings.islandSurface,accent:settings.islandAccent,text:settings.islandText};
+        reducedMotion:settings.reducedMotion};
       const result=await positionEditor.open(display,data);
       if(!result)return {ok:true,canceled:true};
       const previous=settings;

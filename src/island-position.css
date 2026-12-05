@@ -1,21 +1,26 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:#12101dcc;color:#f5efff;font:14px "Segoe UI",sans-serif;user-select:none}
-.grid{position:fixed;inset:0;background-image:linear-gradient(to right,#cfbbff1c 1px,transparent 1px),linear-gradient(to bottom,#cfbbff1c 1px,transparent 1px);background-size:48px 48px;background-position:center;pointer-events:none}
-.grid i,.grid b{position:absolute;background:#cfbbff6b}
+body{background:#080808cc;color:var(--winter-text);font:14px "Segoe UI",sans-serif;user-select:none}
+.grid{position:fixed;inset:0;background-image:linear-gradient(to right,#f2f2f21c 1px,transparent 1px),linear-gradient(to bottom,#f2f2f21c 1px,transparent 1px);background-size:48px 48px;background-position:center;pointer-events:none}
+.grid i,.grid b{position:absolute;background:#dfdfdf6b}
 .grid i{inset:0 auto 0 50%;width:1px}
 .grid b{inset:50% 0 auto;height:1px}
-.grid[data-x="true"] i,.grid[data-y="true"] b{background:#e6d6ff;box-shadow:0 0 10px #d5afff}
+.grid[data-x="true"] i,.grid[data-y="true"] b{background:#dfdfdf;box-shadow:0 0 10px #dfdfdf}
 button{color:inherit;font:inherit;cursor:pointer}
-.island{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;min-height:36px;border:1px solid #d5bcfd99;border-radius:100px;background:#1a102a;color:#f1e4ff;box-shadow:0 8px 32px #0008,0 0 18px #b180ef45;font-weight:650;cursor:grab;touch-action:none}
+.island{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;min-height:36px;border:1px solid #dfdfdf88;border-radius:100px;background:var(--winter-surface);color:var(--winter-text);box-shadow:0 8px 32px #0008;font-weight:650;cursor:grab;touch-action:none}
 .island:active{cursor:grabbing}
 .island img{width:24px;height:24px;object-fit:contain;pointer-events:none}
-.toolbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;flex-wrap:wrap;gap:16px 22px;padding:15px 18px;background:#211831;border:1px solid #c5b0ef55;border-radius:15px;box-shadow:0 8px 40px #0008}
-.toolbar:focus-within{z-index:2}
+.toolbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;flex-wrap:wrap;gap:16px 22px;padding:15px 18px;background:var(--winter-card);border:1px solid var(--winter-line);border-radius:15px;box-shadow:0 8px 40px #0008}
+.island,.toolbar{z-index:6}
+.toolbar:focus-within{z-index:7}
 .toolbar[data-top]{top:22px;bottom:auto}
 h1{font-size:15px;margin:0 0 4px}
-p{font-size:12px;color:#c4b8d5;margin:0}
+p{font-size:12px;color:var(--winter-muted);margin:0}
 .buttons{display:flex;gap:7px;flex-wrap:wrap}
 .buttons button{padding:7px 12px;border:1px solid #ffffff25;border-radius:8px;background:#ffffff0b}
-.buttons #save{background:#c9a9fb;color:#231634;font-weight:650;border-color:transparent}
-button:focus-visible{outline:2px solid #f0deff;outline-offset:3px}
+.buttons #save{background:var(--winter-accent);color:var(--winter-surface);font-weight:650;border-color:transparent}
+button:focus-visible{outline:2px solid var(--winter-accent);outline-offset:3px}
+
+/* The decoration stays behind the movable island and toolbar. */
+.winter-garland{height:36px}
+.winter-corners{opacity:.9}

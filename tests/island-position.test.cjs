@@ -41,7 +41,7 @@ test('editor saves dragged coordinates and Escape discards an unsaved change',as
     ready:()=>events.push('ready'),save:value=>events.push({x:value.x,y:value.y}),
     cancel:()=>events.push('cancel'),reset:()=>events.push('reset')
    };
-   for(const name of ['island-position-core.js','island-position.js'])w.eval(fs.readFileSync(path.join(dir,name),'utf8'));
+   for(const name of ['winter.js','island-position-core.js','island-position.js'])w.eval(fs.readFileSync(path.join(dir,name),'utf8'));
    await Promise.resolve();
    const pointer=(type,x,y)=>{
     const event=new w.MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:y});
