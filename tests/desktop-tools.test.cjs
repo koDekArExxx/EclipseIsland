@@ -22,7 +22,7 @@ test('launcher persists picked targets, reorders and renames them; removing a pi
  }finally{f.close();}
 });
 test('full screenshot writes PNG and copies a Blob using Electron 45 clipboard API, then history can open or copy it',async()=>{
- const f=fixture();try{const r=await f.tools.take('screen');assert.equal(r.ok,true);assert.equal(r.copied,true);assert.equal(f.restored(),1);const shot=f.tools.recent[0];assert.equal(shot.width,2880);assert.ok(fs.existsSync(shot.file));assert.equal(f.writes.length,1);const blob=f.writes[0][0].items['image/png'];assert.equal(blob.type,'image/png');assert.equal(await blob.text(),'PNG');await f.tools.screenshot('open',r.id);assert.equal(f.windows.length,1);assert.equal(f.tools.viewers.size,1);assert.equal(f.opened.length,0);f.windows[0].close();assert.equal(f.overlayRestored(),2);await f.tools.screenshot('copy',r.id);assert.equal(f.writes.length,2);assert.equal(f.tools.busy,false);
+ const f=fixture();try{const r=await f.tools.take('screen');assert.equal(r.ok,true);assert.equal(r.copied,true);assert.equal(f.restored(),1);const shot=f.tools.recent[0];assert.equal(shot.width,2880);assert.ok(fs.existsSync(shot.file));assert.equal(f.writes.length,1);const blob=f.writes[0][0].items['image/png'];assert.equal(blob.type,'image/png');assert.equal(await blob.text(),'PNG');await f.tools.screenshot('open',r.id);assert.equal(f.windows.length,1);assert.equal(f.tools.viewers.size,1);assert.equal(f.opened.length,0);f.windows[0].close();assert.equal(f.overlayRestored(),1);await f.tools.screenshot('copy',r.id);assert.equal(f.writes.length,2);assert.equal(f.tools.busy,false);
  }finally{f.close();}
 });
 test('area screenshot crops the original frame; cancellation writes nothing and always restores application surfaces',async()=>{
@@ -44,7 +44,7 @@ test('duplicate screenshot requests do not start parallel desktop captures',asyn
 });
 test('selector IPC rejects other renderers and handles cancellation after the selector closes',async()=>{
  const f=fixture();try{class Win extends EventEmitter{constructor(){super();this.webContents=Object.assign(new EventEmitter(),{setWindowOpenHandler:()=>{}});this.destroyed=false;}setAlwaysOnTop(){}setFullScreen(value){this.fullscreen=value;}setMenuBarVisibility(){}loadFile(){return Promise.resolve();}isDestroyed(){return this.destroyed;}destroy(){this.destroyed=true;this.emit('closed');}show(){this.shown=true;}focus(){}}
- f.e.BrowserWindow=Win;f.tools.getTheme=()=>({accent:'custom',customAccent:'#ffffff',cardRadius:24,uiRenderer:'liquid'});const pending=f.tools.select(f.image,f.e.screen.getDisplayNearestPoint());const win=f.tools.selection.window;assert.throws(()=>f.handlers['screenshot:frame']({sender:{}}));const frame=f.handlers['screenshot:frame']({sender:win.webContents});assert.ok(frame.image);assert.deepEqual(frame.theme,f.tools.getTheme());assert.equal(frame.pixelWidth,f.image.getSize().width);assert.equal(frame.pixelHeight,f.image.getSize().height);f.events['screenshot:finish']({sender:{}},{x:0,y:0,width:20,height:20});assert.ok(f.tools.selection);f.events['screenshot:ready']({sender:win.webContents});assert.equal(win.shown,true);assert.equal(win.fullscreen,process.platform==='win32'?true:undefined);win.destroy();assert.equal(await pending,null);assert.equal(f.tools.selection,null);
+ f.e.BrowserWindow=Win;f.tools.getTheme=()=>({accent:'custom',customAccent:'#ffffff',cardRadius:24,uiRenderer:'liquid'});const pending=f.tools.select(f.image,f.e.screen.getDisplayNearestPoint());const win=f.tools.selection.window;assert.throws(()=>f.handlers['screenshot:frame']({sender:{}}));const frame=await f.handlers['screenshot:frame']({sender:win.webContents});assert.ok(frame.image);assert.deepEqual(frame.theme,f.tools.getTheme());assert.equal(frame.pixelWidth,f.image.getSize().width);assert.equal(frame.pixelHeight,f.image.getSize().height);f.events['screenshot:finish']({sender:{}},{x:0,y:0,width:20,height:20});assert.ok(f.tools.selection);f.events['screenshot:ready']({sender:win.webContents});assert.equal(win.shown,true);assert.equal(win.fullscreen,undefined);win.destroy();assert.equal(await pending,null);assert.equal(f.tools.selection,null);
  }finally{f.close();}
 });
 
@@ -64,7 +64,7 @@ test('launch all continues after one missing target and reports the result',asyn
  const f=fixture();try{for(const name of ['A.exe','B.exe','C.exe']){const file=path.join(f.dir,name);fs.writeFileSync(file,'exe');await f.tools.addTarget(file,'app');}fs.unlinkSync(f.tools.entries[1].target);const result=await f.tools.launcher('open-all');assert.equal(result.launched,2);assert.equal(result.total,3);assert.equal(result.ok,false);assert.equal(f.opened.length,2);assert.equal(f.tools.launchingAll,false);assert.ok(f.states.some(x=>x.launchingAll));}finally{f.close();}
 });
 test('internal photo viewer authorizes only its own renderer and restores the island when closed',async()=>{
- const f=fixture();try{const result=await f.tools.take('screen');await f.tools.screenshot('open',result.id);const window=f.windows[0];assert.throws(()=>f.handlers['screenshot-preview:frame']({sender:{}}));assert.ok(f.handlers['screenshot-preview:frame']({sender:window.webContents}).image.startsWith('data:image/png;'));await f.handlers['screenshot-preview:action']({sender:window.webContents},'copy');assert.equal(f.writes.length,2);f.events['screenshot-preview:close']({sender:{}});assert.equal(window.isDestroyed(),false);f.events['screenshot-preview:close']({sender:window.webContents});assert.equal(f.overlayRestored(),2);assert.equal(f.tools.viewers.size,0);}finally{f.close();}
+ const f=fixture();try{const result=await f.tools.take('screen');await f.tools.screenshot('open',result.id);const window=f.windows[0];assert.throws(()=>f.handlers['screenshot-preview:frame']({sender:{}}));assert.ok(f.handlers['screenshot-preview:frame']({sender:window.webContents}).image.startsWith('data:image/png;'));await f.handlers['screenshot-preview:action']({sender:window.webContents},'copy');assert.equal(f.writes.length,2);f.events['screenshot-preview:close']({sender:{}});assert.equal(window.isDestroyed(),false);f.events['screenshot-preview:close']({sender:window.webContents});assert.equal(f.overlayRestored(),1);assert.equal(f.tools.viewers.size,0);}finally{f.close();}
 });
 
 test('cursor preference persists, validates boolean values and reaches full-screen and area capture',async()=>{
@@ -90,38 +90,105 @@ test('native screenshot failure restores surfaces and does not silently save a c
  }finally{f.close();}
 });
 
-test('screenshot input is restored only after completion, including cancellation and capture failure',async()=>{
- const f=fixture();const states=[];f.tools.resetOverlay=f.tools.restoreOverlay=()=>states.push({busy:f.tools.busy,remaining:f.tools.remaining,selection:!!f.tools.selection});
- try{await f.tools.take('screen');f.tools.select=async()=>null;await f.tools.take('area');f.e.desktopCapturer.getSources=async()=>{throw Error('Capture failed');};await f.tools.take('screen');assert.equal(states.length,3);assert.ok(states.every(x=>!x.busy&&x.remaining===0&&!x.selection));}finally{f.close();}
-});
-
-test('input recovery still runs if the final screenshot notification fails',async()=>{
- const f=fixture();let restored=0;f.tools.restoreOverlay=()=>restored++;const publish=f.tools.publish.bind(f.tools);let calls=0;f.tools.publish=()=>{calls++;if(calls>1&&!f.tools.busy)throw Error('Renderer unavailable');publish();};
- try{await assert.rejects(()=>f.tools.take('screen'),/Renderer unavailable/);assert.equal(f.tools.busy,false);assert.equal(restored,1);}finally{f.close();}
-});
-
-
-test('area selector waits for native closed before restoring or replacing the island',async()=>{
- const f=fixture();try{
-  const order=[];const Base=f.e.BrowserWindow;
-  class DelayedWindow extends Base{destroy(){order.push('destroy-request');}hide(){order.push('hide');}setFocusable(value){order.push(['focusable',value]);}setIgnoreMouseEvents(value){order.push(['ignore',value]);}}
-  f.e.BrowserWindow=DelayedWindow;f.tools.resetOverlay=()=>{assert.equal(f.tools.busy,false);assert.equal(f.tools.selection,null);order.push('replace');};
-  const pending=f.tools.take('area');await new Promise(r=>setImmediate(r));const w=f.tools.selection.window;
-  assert.equal(f.restored(),0,'keep island suspended throughout selection');
-  f.tools.selection.finish({x:0,y:0,width:100,height:100});await new Promise(r=>setImmediate(r));
-  assert.equal(f.tools.busy,true);assert.equal(f.tools.recent.length,0);assert.ok(!order.includes('replace'));
-  w.destroyed=true;w.emit('closed');assert.equal((await pending).ok,true);
-  assert.equal(order.at(-1),'replace');assert.equal(f.restored(),1);assert.equal(f.tools.recent.length,1);
+test('screenshot surfaces are restored before crop and clipboard work',async()=>{
+ const f=fixture();
+ try{
+  f.tools.select=async()=>({x:0,y:0,width:100,height:100});
+  const crop=f.image.crop;f.image.crop=rect=>{assert.equal(f.restored(),1);return crop(rect);};
+  let clipboardStarted,finishClipboard;
+  const started=new Promise(resolve=>{clipboardStarted=resolve;});
+  f.tools.writeClipboard=()=>new Promise(resolve=>{finishClipboard=resolve;clipboardStarted();});
+  const pending=f.tools.take('area');
+  await started;
+  assert.equal(f.restored(),1);
+  assert.equal(f.tools.busy,true);
+  assert.equal(f.tools.recent.length,1);
+  finishClipboard();
+  assert.equal((await pending).ok,true);
+  assert.equal(f.tools.busy,false);
+  assert.equal(f.overlayRestored(),0);
  }finally{f.close();}
 });
 
-test('canceled crop and failed selector load replace only the island after cleanup',async()=>{
+test('a stuck clipboard leaves a saved screenshot and clears busy',async(t)=>{
+ const f=fixture();try{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let clipboardStarted;
+  const started=new Promise(resolve=>{clipboardStarted=resolve;});
+  f.tools.writeClipboard=()=>{clipboardStarted();return new Promise(()=>{});};
+  const pending=f.tools.take('screen');
+  await started;
+  assert.equal(f.restored(),1);
+  t.mock.timers.tick(2000);
+  const result=await pending;
+  assert.equal(result.ok,true);assert.equal(result.copied,false);
+  assert.equal(f.tools.busy,false);assert.equal(f.tools.recent.length,1);
+ }finally{f.close();}
+});
+
+test('input recovery still runs if the final screenshot notification fails',async()=>{
+ const f=fixture();const publish=f.tools.publish.bind(f.tools);let calls=0;f.tools.publish=()=>{calls++;if(calls>1&&!f.tools.busy)throw Error('Renderer unavailable');publish();};
+ try{await assert.rejects(()=>f.tools.take('screen'),/Renderer unavailable/);assert.equal(f.tools.busy,false);assert.equal(f.restored(),1);}finally{f.close();}
+});
+
+test('borderless selector releases native input and waits for closed before restoring the island',async()=>{
+ const f=fixture();try{
+  const order=[];const Base=f.e.BrowserWindow;
+  class DelayedWindow extends Base{
+   destroy(){order.push('destroy-request');}
+   hide(){order.push('hide');}
+   setFocusable(value){order.push(['focusable',value]);}
+   setIgnoreMouseEvents(value){order.push(['ignore',value]);throw Error('Native input call failed');}
+  }
+  f.e.BrowserWindow=DelayedWindow;
+  const pending=f.tools.take('area');await new Promise(r=>setImmediate(r));const w=f.tools.selection.window;
+  assert.equal(f.restored(),0);
+  assert.equal(w.options.fullscreenable,false);
+  assert.equal(w.options.x,-1920);
+  assert.equal(w.options.height,1200);
+  f.events['screenshot:ready']({sender:w.webContents});
+  assert.equal(w.shown,true);
+  f.tools.selection.finish({x:0,y:0,width:100,height:100});await new Promise(r=>setImmediate(r));
+  assert.deepEqual(order,[['ignore',true],['focusable',false],'hide','destroy-request']);
+  assert.equal(f.restored(),0);
+  assert.equal(f.tools.recent.length,0);
+  w.destroyed=true;w.emit('closed');assert.equal((await pending).ok,true);
+  assert.equal(f.restored(),1);assert.equal(f.tools.recent.length,1);
+ }finally{f.close();}
+});
+
+test('lost closed event cannot leave the selector active or the island suspended',async(t)=>{
+ const f=fixture();try{
+  t.mock.timers.enable({apis:['setTimeout']});
+  let hidden=0;
+  f.e.BrowserWindow=class extends f.e.BrowserWindow{destroy(){}hide(){hidden++;}};
+  const pending=f.tools.take('area');await new Promise(r=>setImmediate(r));
+  f.tools.selection.finish(null);
+  t.mock.timers.tick(300);
+  assert.equal((await pending).canceled,true);
+  assert.equal(hidden,2);assert.equal(f.tools.selection,null);assert.equal(f.restored(),1);
+ }finally{f.close();}
+});
+
+test('canceling while the Windows frame is pending restores immediately',async()=>{
+ const f=fixture();try{
+  f.tools.windowsFrame={close(){}};
+  f.tools.captureFrame=()=>new Promise(()=>{});
+  const pending=f.tools.take('area');await new Promise(r=>setImmediate(r));
+  await f.tools.screenshot('cancel');
+  assert.equal((await pending).canceled,true);
+  assert.equal(f.tools.selection,null);assert.equal(f.restored(),1);
+ }finally{f.close();}
+});
+
+test('canceled crop and failed selector load restore surfaces without reopening the island',async()=>{
  for(const failed of [false,true]){
-  const f=fixture();try{let resets=0;f.tools.resetOverlay=()=>{assert.equal(f.tools.busy,false);assert.equal(f.tools.selection,null);resets++;};
+  const f=fixture();try{
    if(failed)f.e.BrowserWindow.prototype.loadFile=()=>Promise.reject(Error('Selector load failed'));
    const pending=f.tools.take('area');await new Promise(r=>setImmediate(r));
    if(!failed)f.tools.selection.finish(null);
-   const result=await pending;assert.equal(resets,1);assert.equal(f.tools.recent.length,0);assert.equal(f.restored(),1);
+   const result=await pending;assert.equal(f.tools.recent.length,0);assert.equal(f.restored(),1);
+   assert.equal(f.tools.selection,null);assert.equal(f.overlayRestored(),0);
    if(failed)assert.equal(result.error,'Selector load failed');else assert.equal(result.canceled,true);
   }finally{f.close();}
  }

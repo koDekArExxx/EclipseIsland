@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {EventEmitter}=require('node:events');
 test('island is nonactivating and media updates do not focus or show game-overlay windows',async()=>{
-  const windows=[],accelerators=new Map(),startedServices=[];let update,restoreFromPreview,resetFromSelection;
+  const windows=[],accelerators=new Map(),startedServices=[];let update,restoreFromPreview,hideScreenshotSurfaces;
   // Exercise the Windows startup branch on every host without starting native services.
   const testProcess={...process,platform:'win32',env:{},argv:[process.execPath]};
   class Window extends EventEmitter{
@@ -35,7 +35,7 @@ test('island is nonactivating and media updates do not focus or show game-overla
     if(name==='./downloads-monitor.cjs')return {DownloadsMonitor:class{
       setAyuFolder(){}snapshot(){return {items:[],recent:[],status:'ready'};}start(){}stop(){}
     }};
-    if(name==='./desktop-tools.cjs')return {DesktopTools:class extends require('../electron/desktop-tools.cjs').DesktopTools{constructor(...args){super(...args);resetFromSelection=args[3].resetOverlay;}}};
+    if(name==='./desktop-tools.cjs')return {DesktopTools:class extends require('../electron/desktop-tools.cjs').DesktopTools{constructor(...args){super(...args);hideScreenshotSurfaces=args[3].hideSurfaces;}}};
     if(name==='./weather.cjs')return {};
     if(name.startsWith('./'))return require(path.resolve(path.dirname(main),name));
     return require(name);
@@ -70,11 +70,21 @@ test('island is nonactivating and media updates do not focus or show game-overla
   assert.equal(typeof restoreFromPreview,'function');const shapeCount=overlay.shapes.length;overlay.ignored=true;const focusCount=overlay.focuses;
   restoreFromPreview();assert.equal(overlay.ignored,false);assert.ok(overlay.shapes.length>shapeCount);assert.equal(overlay.focuses,focusCount);
   hide();await new Promise(resolve=>setTimeout(resolve,230));const hiddenOpacity=overlay.opacity;restoreFromPreview();assert.equal(overlay.opacity,hiddenOpacity);assert.equal(overlay.ignored,true);
-  assert.equal(typeof resetFromSelection,'function');
-  resetFromSelection();assert.equal(overlay.destroyed,true);const replacement=windows.at(-1);replacement.emit('ready-to-show');
-  assert.equal(replacement.options.skipTaskbar,true);assert.equal(replacement.opacity,0,'manually hidden island remains hidden after replacement');assert.equal(replacement.focuses,0);
-  hide();assert.equal(replacement.destroyed,true);const shown=windows.at(-1);shown.emit('ready-to-show');assert.equal(shown.opacity,1);assert.equal(shown.ignored,false);update({available:true,title:'After crop',active:true});assert.equal(shown.messages.at(-1).value.title,'After crop');
-  assert.deepEqual(startedServices,['capture','replay','transfers'],'replacing island does not restart services');
+  assert.equal(typeof hideScreenshotSurfaces,'function');
+  const restoreHidden=hideScreenshotSurfaces({excludeIsland:true,hideSettings:true});
+  assert.equal(dashboard.visible,false,'settings release native input while excluded');
+  restoreHidden();
+  assert.equal(dashboard.visible,true);assert.equal(dashboard.focuses,0);
+  assert.equal(overlay.destroyed,undefined);assert.equal(overlay.opacity,0,'a manually hidden island stays hidden');
+  hide();overlay=windows.at(-1);overlay.emit('ready-to-show');
+  const showCount=overlay.shows;
+  const restore=hideScreenshotSurfaces({excludeIsland:true,hideSettings:true});
+  assert.equal(overlay.opacity,0);assert.equal(overlay.ignored,true);assert.equal(dashboard.visible,false);
+  restore();restore();
+  assert.equal(windows.at(-1),overlay);assert.equal(overlay.opacity,1);assert.equal(overlay.ignored,false);
+  assert.equal(overlay.focuses,0);assert.equal(overlay.shows,showCount);
+  update({available:true,title:'After crop',active:true});assert.equal(overlay.messages.at(-1).value.title,'After crop');
+  assert.deepEqual(startedServices,['capture','replay','transfers'],'restoring screenshot surfaces does not restart services');
   windows.length=0;
   vm.runInNewContext(fs.readFileSync(main,'utf8'),{require:requireMock,__dirname:path.dirname(main),process:{...testProcess,argv:[process.execPath,'--autostart']},setInterval:()=>1,clearInterval:()=>{},setTimeout,console});
   await new Promise(resolve=>setImmediate(resolve));

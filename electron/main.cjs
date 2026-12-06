@@ -103,7 +103,7 @@ function positionOverlay({geometryOnly=false}={}) {
   if(!overlay || overlay.isDestroyed())return;
   // Returning from user Hide must not reuse a native surface that ignored mouse
   // events. Screenshot suspension owns its separate release lifecycle.
-  if(!geometryOnly&&wantsOverlay()&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){resetOverlayAfterSelection();return;}
+  if(!geometryOnly&&wantsOverlay()&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){recreateOverlayAfterHide();return;}
   const display=screen.getAllDisplays().find(d=>d.id===settings.monitor)||screen.getPrimaryDisplay();
   const bounds=overlayFrame(display,compactWindowWidth,settings.offset,settings.islandPosition,rect);
   if(!geometryOnly)overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
@@ -131,7 +131,7 @@ function clipOverlay(){
 function startHitFallback(){
   if(fallbackHitTimer)return;
   fallbackHitTimer=setInterval(()=>{
-    if(!overlay||overlay.isDestroyed()||!overlay.isVisible())return;
+    if(!overlay||overlay.isDestroyed()||!overlay.isVisible()||overlayVisibility?.suspended)return;
     if(!wantsOverlay()){if(!ignored){overlay.setIgnoreMouseEvents(true,{forward:true});ignored=true;}return;}
     const point=screen.getCursorScreenPoint(),bounds=overlay.getBounds();
     const x=point.x-bounds.x,y=point.y-bounds.y;
@@ -146,10 +146,9 @@ function restoreOverlayInteraction(){
  overlayVisibility?.recover();
  if(settings.topmost)overlay.moveTop?.();
 }
-function resetOverlayAfterSelection(){
+function recreateOverlayAfterHide(){
  if(quitting)return;
- // A fresh native input surface avoids reusing Chromium's stale mouse routing
- // after Hide or a fullscreen selector owned OS capture. Keep services running.
+ // Reattach Chromium input when the user explicitly shows the hidden island.
  const previous=overlay;overlayVisibility?.dispose();overlayVisibility=null;
  overlayHeartbeat=0;overlayTransferIds=[];transfers?.lease(false);
  if(previous){delivery.views.delete(previous.webContents.id);if(!previous.isDestroyed())previous.destroy();}
@@ -354,12 +353,12 @@ if(!app.requestSingleInstanceLock()){
     spotifySetup=new SpotifySetup(preferencesDirectory,value=>broadcast('spotify-setup',value));
     downloads=new DownloadsMonitor(preferencesDirectory,value=>{downloadsState=value;completionNotices.download(value);broadcast('downloads',value);},{folder:app.getPath('downloads'),telegramFolders:process.env.APPDATA?[path.join(process.env.APPDATA,'Telegram Desktop','tdata','temp_data')]:[],ayuFolders:process.env.APPDATA?['AyuGram','AyuGram Desktop','AyuGramDesktop'].map(name=>path.join(process.env.APPDATA,name,'tdata','temp_data')):[]});
     downloads.setAyuFolder(settings.ayuDownloadFolder);downloadsState=downloads.snapshot();
-    tools=new DesktopTools({app,BrowserWindow,desktopCapturer,screen,clipboard,ClipboardItem,nativeImage,shell,dialog,ipcMain},preferencesDirectory,value=>broadcast('tools',value),{restoreOverlay:restoreOverlayInteraction,getTheme:()=>settings,resetOverlay:resetOverlayAfterSelection,hideSurfaces:config=>{
+    tools=new DesktopTools({app,BrowserWindow,desktopCapturer,screen,clipboard,ClipboardItem,nativeImage,shell,dialog,ipcMain},preferencesDirectory,value=>broadcast('tools',value),{restoreOverlay:restoreOverlayInteraction,getTheme:()=>settings,hideSurfaces:config=>{
       const resume=config.excludeIsland?overlayVisibility?.suspend():null;
       const hiddenDashboard=config.hideSettings&&dashboard&&!dashboard.isDestroyed()&&dashboard.isVisible()?dashboard:null;
-      if(hiddenDashboard)try{hiddenDashboard.setOpacity(0);}catch{}
+      if(hiddenDashboard)try{hiddenDashboard.hide();}catch{}
       const includeIsland=!config.excludeIsland;if(includeIsland){protectionOverrides++;try{applyOverlayProtection(overlayProtection);}catch{}}
-      let restored=false;return ()=>{if(restored)return;restored=true;try{if(hiddenDashboard&&!hiddenDashboard.isDestroyed())hiddenDashboard.setOpacity(1);}catch{}try{if(includeIsland){protectionOverrides--;applyOverlayProtection(overlayProtection);}}finally{resume?.();}};
+      let restored=false;return ()=>{if(restored)return;restored=true;try{if(!quitting&&hiddenDashboard===dashboard&&hiddenDashboard&&!hiddenDashboard.isDestroyed())hiddenDashboard.showInactive();}catch{}try{if(includeIsland){protectionOverrides--;applyOverlayProtection(overlayProtection);restoreOverlayInteraction();}}finally{resume?.();}};
     }});
     tools.warmScreenshot();
     lyrics=new Lyrics(value=>broadcast('lyrics',value),{fetch:appFetch,cacheFile:path.join(preferencesDirectory,'lyrics-cache.json')});

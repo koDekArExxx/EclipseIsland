@@ -18,6 +18,7 @@ function update(event){
 document.addEventListener('pointerdown',event=>{if(done||start||event.button!==0||event.target.closest('#hint'))return;start=point(event);pointer=event.pointerId;rect=null;document.body.classList.add('selecting');document.body.setPointerCapture?.(pointer);update(event);});
 document.addEventListener('pointermove',update);document.addEventListener('pointerup',event=>{if(!start||event.pointerId!==pointer)return;update(event);if(rect.width>=3&&rect.height>=3){const value=rect;finish(value);}else reset();});
 document.addEventListener('pointercancel',event=>{if(event.pointerId===pointer)reset();});
+document.addEventListener('lostpointercapture',event=>{if(event.pointerId===pointer)reset();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')finish(null);});document.addEventListener('contextmenu',event=>{event.preventDefault();finish(null);});document.querySelector('#cancel').onclick=()=>finish(null);
 window.addEventListener('blur',()=>finish(null));
 window.screenshot.frame().then(value=>{document.documentElement.classList.toggle('reduced-motion',value.theme?.reducedMotion===true);if(value.pixelWidth>0&&value.pixelHeight>0)frameSize={width:value.pixelWidth,height:value.pixelHeight};const image=document.querySelector('#frame');image.onload=()=>window.screenshot.ready();image.onerror=()=>finish(null);image.src=value.image;}).catch(()=>finish(null));
