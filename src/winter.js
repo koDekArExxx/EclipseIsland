@@ -51,7 +51,7 @@
           phase:-(i*7)%29+'s',drift:(i%2?-1:1)*(18+i%5*7)+'px',opacity:.23+i%5*.1
         });
       }
-      container.prepend(garland,snow,makeCorners());
+      container.prepend(garland,...(flakes>0?[snow]:[]),makeCorners());
     }
   };
 })();

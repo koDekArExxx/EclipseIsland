@@ -1,11 +1,12 @@
-const {backgroundWindowOptions,setupPreview,clipPreview}=require('./window-style.cjs');
+const {backgroundWindowOptions}=require('./window-style.cjs');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {CaptureStore}=require('./capture-store.cjs');
 const {exportMP4,verifyEncoder}=require('./mp4-export.cjs');
+const {trimVideo,availableName,selection}=require('./video-trim.cjs');
 class CaptureController{
  constructor(electron,directory,onUpdate,onProtection,options={}){
-  this.exportMP4=options.exportMP4||exportMP4;this.verifyEncoder=options.verifyEncoder||verifyEncoder;this.e=electron;this.onUpdate=onUpdate;this.onProtection=onProtection;this.getTheme=options.getTheme||(()=>({}));this.restoreOverlay=options.restoreOverlay||(()=>{});this.store=new CaptureStore(directory,electron.app.getPath('videos'));
+  this.trimVideo=options.trimVideo||trimVideo;this.exportMP4=options.exportMP4||exportMP4;this.verifyEncoder=options.verifyEncoder||verifyEncoder;this.e=electron;this.onUpdate=onUpdate;this.onProtection=onProtection;this.getTheme=options.getTheme||(()=>({}));this.restoreOverlay=options.restoreOverlay||(()=>{});this.store=new CaptureStore(directory,electron.app.getPath('videos'));
   this.state={status:'idle',elapsed:0,bytes:0};this.recent=this.store.items;this.writes=Promise.resolve();this.saves=Promise.resolve();this.previews=new Set();this.recovery=this.store.recover().catch(()=>{this.state.warnings=['Не удалось восстановить прошлый фрагмент. Проверьте папку записей'];});
   const worker=event=>!!this.window&&!this.window.isDestroyed()&&event.sender===this.window.webContents;
   electron.ipcMain.handle('capture-worker:init',event=>{if(!worker(event)||!this.current)throw Error('Unknown recorder');return this.current.config;});
@@ -24,9 +25,18 @@ class CaptureController{
    this.publish();
   });
   electron.ipcMain.handle('capture-worker:finish',async(event,result)=>{if(!worker(event))throw Error('Unknown recorder');await this.finish(result);return {ok:true};});
-  electron.ipcMain.handle('capture-preview:info',event=>{const window=[...this.previews].find(w=>!w.isDestroyed()&&w.webContents===event.sender);if(!window)throw Error('Unknown preview');const item=this.store.get(window.captureId);return item?{...item,url:'eclipse-recording://video/'+item.id,theme:this.getTheme()}:null;});
+  electron.ipcMain.handle('capture-preview:info',event=>{const window=[...this.previews].find(w=>!w.isDestroyed()&&w.webContents===event.sender);if(!window)throw Error('Unknown preview');const item=this.store.get(window.captureId);return item?{...item,url:'eclipse-recording://video/'+item.id+'?v='+(item.revision||0),theme:this.getTheme()}:null;});
+  electron.ipcMain.handle('capture-preview:trim',async(event,request)=>{
+   const window=[...this.previews].find(w=>!w.isDestroyed()&&w.webContents===event.sender);if(!window)throw Error('Unknown preview');
+   if(this.trimJob)throw Error('Уже сохраняется другое видео');
+   const item=this.store.get(window.captureId);if(!item)throw Error('Файл не найден');
+   // Lock before opening a dialog, and keep the original until the export is complete.
+   window.trimming=true;const job=this.saveTrim(window,item,request);this.trimJob=job;
+   try{return await job;}finally{window.trimming=false;this.trimJob=null;}
+  });
   electron.ipcMain.handle('capture-preview:action',async(event,action)=>{
    const window=[...this.previews].find(w=>!w.isDestroyed()&&w.webContents===event.sender);if(!window)throw Error('Unknown preview');
+   if(window.trimming&&['close','open','reveal'].includes(action))throw Error('Дождитесь сохранения видео');
    const state=()=>({fullscreen:!!window.isFullScreen(),maximized:!!window.isMaximized()});
    if(action==='fullscreen')window.setFullScreen(!window.isFullScreen());
    else if(action==='exit-fullscreen')window.setFullScreen(false);
@@ -37,7 +47,21 @@ class CaptureController{
   });
   electron.protocol.handle('eclipse-recording',request=>{const url=new URL(request.url);if(url.hostname!=='video'||!/^\/[a-f0-9]{32}$/.test(url.pathname))return new Response('Not found',{status:404});return this.store.response(url.pathname.slice(1),request.headers.get('range'),{method:request.method,signal:request.signal});});
  }
- updatePreviewTheme(){for(const window of this.previews)if(!window.isDestroyed()){clipPreview(window,this.getTheme());window.webContents.send('preview:theme',this.getTheme());}}
+ async saveTrim(window,item,request){
+  const range=selection(request,Math.max(Number(item.duration)||0,Number(request?.duration)||0));
+  let target;const ext=path.extname(item.file);
+  if(range.destination==='replace'){
+   if([...this.previews].some(w=>w!==window&&!w.isDestroyed()&&w.captureId===item.id))throw Error('Закройте остальные окна с этим видео перед заменой');
+   const confirm=await this.e.dialog.showMessageBox(window,{type:'warning',title:'Заменить оригинал?',message:'Исходное видео будет заменено выбранным фрагментом.',detail:'Всё за пределами выбранного отрезка будет удалено. Это действие нельзя отменить.',buttons:['Отмена','Заменить'],defaultId:0,cancelId:0});if(confirm.response!==1)return {canceled:true};target=item.file;
+  }else{
+   target=await availableName(item.file);
+   if(range.destination==='choose'){const result=await this.e.dialog.showSaveDialog(window,{title:'Сохранить фрагмент',defaultPath:target,filters:[{name:ext.slice(1).toUpperCase(),extensions:[ext.slice(1)]}]});if(result.canceled||!result.filePath)return {canceled:true};target=result.filePath;if(!path.extname(target))target+=ext;}
+  }
+  const updated=await this.trimVideo(item,range,target,progress=>{if(!window.isDestroyed())window.webContents.send('capture-preview:trim-progress',Math.round(progress));});
+  let warning;try{await this.store.importVideo(updated);await this.refresh();}catch{this.store.items=[updated,...this.store.items.filter(x=>x.id!==updated.id)].slice(0,300);warning='Видео сохранено, но не удалось обновить список записей на диске. Файл: '+target;}
+  return {item:{...updated,url:'eclipse-recording://video/'+updated.id+'?v='+updated.revision},warning};
+ }
+ updatePreviewTheme(){for(const window of this.previews)if(!window.isDestroyed()){window.webContents.send('preview:theme',this.getTheme());}}
  snapshot(){return {...this.state,settings:this.store.settings,recent:this.recent.slice(0,24),active:!!this.current};}
  publish(){this.onUpdate(this.snapshot());}
  async refresh(){await this.recovery;this.recent=await this.store.list();this.publish();return this.snapshot();}
@@ -109,8 +133,9 @@ class CaptureController{
   if(action==='open'){const error=await this.e.shell.openPath(item.file);if(error)throw Error(error);return {ok:true};}
   if(action==='reveal'){this.e.shell.showItemInFolder(item.file);return {ok:true};}
   if(action==='preview'){
-   const window=new this.e.BrowserWindow({width:1020,height:720,minWidth:600,minHeight:420,title:'EclipseIsland — '+item.name,frame:false,transparent:true,hasShadow:false,backgroundColor:'#00000000',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preview-preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,autoplayPolicy:'no-user-gesture-required'}});
-   setupPreview(window,this.getTheme);window.captureId=item.id;this.previews.add(window);window.on('closed',()=>{this.previews.delete(window);this.restoreOverlay();});for(const event of ['minimize','leave-full-screen','unmaximize'])window.on(event,()=>this.restoreOverlay());window.webContents.on('render-process-gone',()=>{if(!window.isDestroyed())window.destroy();});const sendState=()=>{if(!window.isDestroyed())window.webContents.send('capture-preview:state',{fullscreen:window.isFullScreen(),maximized:window.isMaximized()});};for(const event of ['enter-full-screen','leave-full-screen','maximize','unmaximize'])window.on(event,sendState);window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',event=>event.preventDefault());window.loadFile(path.join(__dirname,'../src/recording-preview.html')).catch(()=>{if(!window.isDestroyed())window.destroy();});return {ok:true};
+   if([...this.previews].some(w=>w.trimming&&w.captureId===item.id))throw Error('Видео сейчас сохраняется');
+   const window=new this.e.BrowserWindow({width:1020,height:720,minWidth:680,minHeight:520,title:'EclipseIsland — '+item.name,frame:false,transparent:false,hasShadow:true,backgroundColor:'#080808',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preview-preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,autoplayPolicy:'no-user-gesture-required'}});
+   window.captureId=item.id;window.on('close',event=>{if(window.trimming)event.preventDefault();});this.previews.add(window);window.on('closed',()=>{this.previews.delete(window);this.restoreOverlay();});for(const event of ['minimize','leave-full-screen','unmaximize'])window.on(event,()=>this.restoreOverlay());window.webContents.on('render-process-gone',()=>{if(!window.isDestroyed())window.destroy();});const sendState=()=>{if(!window.isDestroyed())window.webContents.send('capture-preview:state',{fullscreen:window.isFullScreen(),maximized:window.isMaximized()});};for(const event of ['enter-full-screen','leave-full-screen','maximize','unmaximize'])window.on(event,sendState);window.webContents.setWindowOpenHandler(()=>({action:'deny'}));window.webContents.on('will-navigate',event=>event.preventDefault());window.loadFile(path.join(__dirname,'../src/recording-preview.html')).catch(()=>{if(!window.isDestroyed())window.destroy();});return {ok:true};
   }
   throw Error('Неизвестное действие записи');
  }

@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Stable version, for example 1.2.0'
+        description: 'Stable version, for example 1.2.2'
         required: true
-        default: '1.2.0'
+        default: '1.2.2'
       notes:
         description: 'Release notes'
         required: false

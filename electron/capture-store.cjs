@@ -24,7 +24,7 @@ function range(header,size){
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)throw Error('Range');return {start,end};
 }
 class CaptureStore{
- constructor(directory,videoDirectory,options={}){this.transient=options.transient===true;this.directory=directory;this.videoDirectory=videoDirectory;this.pendingFile=path.join(directory,'active-recording.json');this.indexFile=path.join(directory,'recordings.json');this.settingsFile=path.join(directory,'capture-settings.json');this.items=[];try{this.settings=sanitize(JSON.parse(fs.readFileSync(this.settingsFile,'utf8')));}catch{this.settings=sanitize();}if(!this.settings.folder)this.settings.folder=path.join(videoDirectory,'EclipseIsland');try{const items=JSON.parse(fs.readFileSync(this.indexFile,'utf8'));this.items=Array.isArray(items)?items.filter(x=>/^[a-f0-9]{32}$/.test(x.id)&&typeof x.file==='string'&&path.isAbsolute(x.file)&&/^EclipseIsland-.*\.(?:webm|mp4)$/.test(path.basename(x.file))).slice(0,300):[];}catch{}}
+ constructor(directory,videoDirectory,options={}){this.transient=options.transient===true;this.directory=directory;this.videoDirectory=videoDirectory;this.pendingFile=path.join(directory,'active-recording.json');this.indexFile=path.join(directory,'recordings.json');this.settingsFile=path.join(directory,'capture-settings.json');this.items=[];try{this.settings=sanitize(JSON.parse(fs.readFileSync(this.settingsFile,'utf8')));}catch{this.settings=sanitize();}if(!this.settings.folder)this.settings.folder=path.join(videoDirectory,'EclipseIsland');try{const items=JSON.parse(fs.readFileSync(this.indexFile,'utf8'));this.items=Array.isArray(items)?items.filter(x=>/^[a-f0-9]{32}$/.test(x.id)&&typeof x.file==='string'&&path.isAbsolute(x.file)&&/\.(?:webm|mp4)$/i.test(path.basename(x.file))).slice(0,300):[];}catch{}}
  async atomic(file,value){await fsp.mkdir(this.directory,{recursive:true});await fsp.writeFile(file+'.tmp',JSON.stringify(value,null,2));await fsp.rename(file+'.tmp',file);}
  async saveSettings(input){const next=sanitize(input);if(!next.folder||!path.isAbsolute(next.folder))throw Error('Выберите папку для записей');await this.atomic(this.settingsFile,next);this.settings=next;return next;}
  async create(){const folder=this.settings.folder;await fsp.mkdir(folder,{recursive:true});const disk=await fsp.statfs(folder);if(Number(disk.bavail)*Number(disk.bsize)<256*1024*1024)throw Error('В папке записей осталось меньше 256 МБ свободного места');const id=crypto.randomBytes(16).toString('hex'),name='EclipseIsland-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+id.slice(0,6)+'.webm';const file=path.join(folder,name),partial=file+'.part',handle=await fsp.open(partial,'wx');const createdAt=Date.now();try{if(!this.transient)await this.atomic(this.pendingFile,{id,file,partial,createdAt});}catch(error){await handle.close();await fsp.unlink(partial).catch(()=>{});throw error;}return {id,file,partial,handle,bytes:0,createdAt};}
@@ -60,12 +60,12 @@ class CaptureStore{
   const method=options.method||'GET';if(!['GET','HEAD'].includes(method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
   let stat;try{stat=await fsp.stat(item.file);if(!stat.isFile())throw Error('Not a file');}catch{return new Response('Not found',{status:404});}
   let part;try{part=range(header,stat.size);}catch{return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+stat.size,'Accept-Ranges':'bytes','Content-Length':'0'}});}
-  const headers={'Content-Type':path.extname(item.file).toLowerCase()==='.mp4'?'video/mp4':'video/webm','Accept-Ranges':'bytes','Content-Length':String(part?part.end-part.start+1:stat.size),'Cache-Control':'private, max-age=3600'};
+  const headers={'Content-Type':path.extname(item.file).toLowerCase()==='.mp4'?'video/mp4':'video/webm','Accept-Ranges':'bytes','Content-Length':String(part?part.end-part.start+1:stat.size),'Cache-Control':'no-store'};
   if(part)headers['Content-Range']=`bytes ${part.start}-${part.end}/${stat.size}`;
   if(method==='HEAD')return new Response(null,{status:part?206:200,headers});
   if(options.signal?.aborted)return new Response(null,{status:499});
-  const stream=fs.createReadStream(item.file,{...(part||{}),...(options.signal?{signal:options.signal}:{})});
-  return new Response(Readable.toWeb(stream),{status:part?206:200,headers});
+  const stream=fs.createReadStream(item.file,{highWaterMark:256*1024,...(part||{}),...(options.signal?{signal:options.signal}:{})});
+  return new Response(Readable.toWeb(stream,{strategy:{highWaterMark:512*1024,size:chunk=>chunk.byteLength}}),{status:part?206:200,headers});
  }
 }
 module.exports={CaptureStore,sanitize,defaults,range,HEIGHTS,FPS};

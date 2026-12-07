@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut, Tray, Menu, nativeImage, shell, clipboard, dialog, net, desktopCapturer, protocol, ClipboardItem, session, powerMonitor } = require('electron');
+// Avoid Windows DirectComposition video overlay artifacts while retaining GPU decoding.
+if(process.platform==='win32')app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
 const path = require('node:path');
 const fs = require('node:fs');
 const appIconPath=path.join(__dirname.replace('app.asar','app.asar.unpacked'),'../src/eclipse.ico');
@@ -413,7 +415,7 @@ if(!app.requestSingleInstanceLock()){
   });
   app.on('before-quit',event=>{
     if(captureStartIntent)captureStartIntent.cancelled=true;
-    if(capture?.current||replay?.window||replay?.saving){event.preventDefault();if(!waitingForCaptureQuit){waitingForCaptureQuit=true;Promise.all([capture?.stop(),replay?.configure(capture.store.settings,false)]).finally(()=>app.quit());}return;}
+    if(capture?.current||capture?.trimJob||replay?.window||replay?.saving){event.preventDefault();if(!waitingForCaptureQuit){waitingForCaptureQuit=true;Promise.allSettled([capture?.stop(),capture?.trimJob,replay?.configure(capture.store.settings,false)]).finally(()=>app.quit());}return;}
     quitting=true;positionEditor?.close();hardwareStats.stop();foregroundMonitor?.stop();capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();systemHud?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
   app.on('window-all-closed',()=>{});
   app.on('activate',()=>{if(app.isReady())createDashboard();});

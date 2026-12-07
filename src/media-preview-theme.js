@@ -1,4 +1,4 @@
-window.EclipseWinter.mount(document.body,{flakes:20});
+window.EclipseWinter.mount(document.body,{flakes:document.body.classList.contains('recording-view')?0:20});
 window.applyPreviewTheme=(settings={})=>{
  const radius=settings.advancedTheme&&Number.isFinite(settings.cardRadius)?Math.min(24,Math.max(4,settings.cardRadius)):12;
  const root=document.documentElement;
