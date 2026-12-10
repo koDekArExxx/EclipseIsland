@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('island', {
   captureFolder: () => ipcRenderer.invoke('capture:folder'),
   init: () => ipcRenderer.invoke('init'),
   save: settings => ipcRenderer.invoke('settings:save', settings),
+  connectStartupVpn: () => ipcRenderer.invoke('vpn:connect'),
   cities: query => ipcRenderer.invoke('weather:search', query),
   selectCity: city => ipcRenderer.invoke('weather:select', city),
   refreshWeather: () => ipcRenderer.invoke('weather:refresh'),

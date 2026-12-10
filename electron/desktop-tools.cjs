@@ -31,6 +31,7 @@ class DesktopTools{
    this.windowsFrame=new WindowsScreenshotFrame(e.screen,e.nativeImage,path.join(directory,'temp'));
   }
   this.captureFrame=options.captureFrame??(this.windowsFrame?this.windowsFrame.capture.bind(this.windowsFrame):null);
+  this.connectPinnedVpn=options.connectPinnedVpn;
   this.file=path.join(directory,'desktop-tools.json');this.onUpdate=onUpdate;this.hideSurfaces=options.hideSurfaces||(()=>()=>{});this.wait=options.wait||(ms=>new Promise(r=>setTimeout(r,ms)));this.busy=false;this.error=null;this.remaining=0;this.launchingAll=false;this.viewers=new Map();this.processes=new Map();this.processProvider=options.processProvider;this.restoreOverlay=options.restoreOverlay||(()=>{});this.getTheme=options.getTheme||(()=>({}));
   const folder=path.join(e.app.getPath('pictures'),'EclipseIsland');let saved={};try{saved=JSON.parse(fs.readFileSync(this.file,'utf8'));}catch{}
   this.config={...shotSettings(saved.config||{}),folder:typeof saved.config?.folder==='string'&&path.isAbsolute(saved.config.folder)?saved.config.folder:folder,copy:saved.config?.copy!==false};
@@ -92,7 +93,14 @@ class DesktopTools{
    return this.addTarget(result.filePaths[0],folder?'folder':'app');
   }else{
    const index=this.entries.findIndex(x=>x.id===id);if(index<0)throw Error('Ярлык не найден');const item=this.entries[index];
-   if(action==='open'){const stat=fs.statSync(item.target);if(item.kind==='folder'?!stat.isDirectory():!stat.isFile()||!['.exe','.lnk'].includes(path.extname(item.target).toLowerCase()))throw Error('Приложение или папка больше не доступны');const error=await this.e.shell.openPath(item.target);if(error)throw Error(error);return {ok:true};}
+   if(action==='open'){
+    const stat=fs.statSync(item.target);
+    if(item.kind==='folder'?!stat.isDirectory():!stat.isFile()||!['.exe','.lnk'].includes(path.extname(item.target).toLowerCase()))throw Error('Приложение или папка больше не доступны');
+    if(item.kind==='app'&&await this.connectPinnedVpn?.(item.target))return {ok:true};
+    const error=await this.e.shell.openPath(item.target);
+    if(error)throw Error(error);
+    return {ok:true};
+   }
    if(action==='remove')this.entries.splice(index,1);
    else if(action==='rename'){const name=typeof value==='string'?value.trim().slice(0,80):'';if(!name)throw Error('Введите название');item.name=name;}
    else if(action==='move'){const next=index+(value===-1?-1:1);if(next>=0&&next<this.entries.length)[this.entries[index],this.entries[next]]=[this.entries[next],this.entries[index]];}

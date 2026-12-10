@@ -16,6 +16,7 @@ function applyAppIdentity(window){
 app.on('browser-window-created',(_event,window)=>applyAppIdentity(window));
 const { sanitize, migrateLegacySettings } = require('./settings.cjs');
 const { configureAutostart } = require('./autostart.cjs');
+const { findPinnedVpn, startVpnAtLogin } = require('./vpn-startup.cjs');
 const { refreshLauncher } = require('./launcher-update.cjs');
 const { searchCities, getWeather, useWeatherFetch, configureWeatherCache } = require('./weather.cjs');
 const { MediaHub } = require('./media-hub.cjs');
@@ -71,22 +72,24 @@ fs.mkdirSync(scratchDirectory,{recursive:true});
 app.setPath('temp',scratchDirectory);
 const launchedAtLogin=process.argv.includes('--autostart');
 let autostart={ok:true,supported:process.platform==='win32',enabled:false,error:null};
+let vpnStartup,vpnStartupTimer,vpnStartupTask;
 let foregroundMonitor;
 let tools, dashboard, overlay, tray, media, settings, settingsPath, weatherTimer, spotifySetup, capture, replay, transfers, downloads, overlayVisibility, activityLeaseTimer;
 let transferState={items:[],status:'off',supported:process.platform==='win32'}, downloadsState={items:[],recent:[],status:'ready',supported:true}, overlayHeartbeat=0,overlayTransferIds=[];
 let recordWasActive=false;
 let waitingForCaptureQuit=false,captureHotkeys=[],captureStartIntent=null;
-let quitting = false, ignored = false, rect = {x:120,y:24,width:360,height:64};
+let quitting=false,rect={x:120,y:24,width:360,height:64};
+let overlayReady=false,overlayDisplayTimer,overlayRestartTimer,lastOverlayRestart=-Infinity;
 let weather = {status:'empty'}, mediaState = {available:false,reason:'Подключаем медиасервис…'}, weatherGeneration = 0;
 let shortcuts = {expand:false,visibility:false,mediaPrevious:false,mediaNext:false,mediaPause:false};
 let mediaShortcuts;
 let compactWindowWidth=600,compactShrinkTimer;
 function availableOverlayWidth(){const display=screen.getAllDisplays().find(d=>d.id===settings?.monitor)||screen.getPrimaryDisplay();return Math.max(240,display.bounds.width-24);}
 let overlayProtection=false,protectionOverrides=0;
-function applyOverlayProtection(value){overlayProtection=!!value;if(overlay&&!overlay.isDestroyed())overlay.setContentProtection(protectionOverrides?false:overlayProtection);}
-let lastShape='', shapeAvailable=true, fallbackHitTimer;
+function applyOverlayProtection(value){overlayProtection=!!value;if(overlay&&!overlay.isDestroyed())overlay.setContentProtection?.(protectionOverrides?false:overlayProtection);}
+let lastShape='',shapeAvailable=true,fallbackHitTimer;
 const trusted = event => [dashboard,overlay].some(w => w && !w.isDestroyed() && w.webContents === event.sender);
-function broadcast(type, value) {for(const w of [dashboard,overlay]) if(w && !w.isDestroyed() && (!['media','capture','transfers','replay','tools','downloads','weather'].includes(type)||(w.isVisible()&&!w.isMinimized?.()&&(w!==overlay||wantsOverlay())))){const sequence=type==='media'&&('title' in value||'artwork' in value||'active' in value)?delivery.sent(w.webContents.id):undefined;w.webContents.send('state',{type,value,sequence});}}
+function broadcast(type, value) {for(const w of [dashboard,overlay]) if(w && !w.isDestroyed() && (!['media','capture','transfers','replay','tools','downloads','weather'].includes(type)||(w.isVisible()&&!w.isMinimized?.()&&(w!==overlay||(wantsOverlay()&&!overlayVisibility?.suspended))))){const sequence=type==='media'&&('title' in value||'artwork' in value||'active' in value)?delivery.sent(w.webContents.id):undefined;w.webContents.send('state',{type,value,sequence});}}
 function completionSound(kind){
   if(!settings?.[kind+'Sound']||!settings.completionVolume)return;
   const target=[overlay,dashboard].find(w=>w&&!w.isDestroyed()&&!w.webContents.isLoading());
@@ -103,18 +106,15 @@ function setOverlayEnabled(enabled){
 }
 function positionOverlay({geometryOnly=false}={}) {
   if(!overlay || overlay.isDestroyed())return;
-  // Returning from user Hide must not reuse a native surface that ignored mouse
-  // events. Screenshot suspension owns its separate release lifecycle.
-  if(!geometryOnly&&wantsOverlay()&&overlayVisibility?.visible===false&&!overlayVisibility.suspended){recreateOverlayAfterHide();return;}
   const display=screen.getAllDisplays().find(d=>d.id===settings.monitor)||screen.getPrimaryDisplay();
   const bounds=overlayFrame(display,compactWindowWidth,settings.offset,settings.islandPosition,rect);
-  if(!geometryOnly)overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
+  if(!geometryOnly&&overlayReady)overlay.webContents.send('state',{type:'overlay-space',value:availableOverlayWidth()});
   const previous=overlay.getBounds();
   if(Object.keys(bounds).some(key=>bounds[key]!==previous[key])){overlay.setBounds(bounds);lastShape='';}
   clipOverlay();
-  if(!geometryOnly){
-    overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
-    overlayVisibility?.set(wantsOverlay(),settings.reducedMotion);
+  if(!geometryOnly&&overlayReady){
+    if(overlay.isAlwaysOnTop?.()!==settings.topmost)overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
+    overlayVisibility.set(wantsOverlay(),settings.reducedMotion);
   }
 }
 function applyMaterials(){
@@ -130,32 +130,53 @@ function clipOverlay(){
   try{overlay.setShape(overlayShape(rect));lastShape=key;}
   catch{shapeAvailable=false;startHitFallback();}
 }
+function ignoreAtCursor(){
+  if(shapeAvailable)return false;
+  const point=screen.getCursorScreenPoint(),bounds=overlay.getBounds();
+  const x=point.x-bounds.x,y=point.y-bounds.y;
+  return x<rect.x||x>=rect.x+rect.width||y<rect.y||y>=rect.y+rect.height;
+}
 function startHitFallback(){
   if(fallbackHitTimer)return;
   fallbackHitTimer=setInterval(()=>{
-    if(!overlay||overlay.isDestroyed()||!overlay.isVisible()||overlayVisibility?.suspended)return;
-    if(!wantsOverlay()){if(!ignored){overlay.setIgnoreMouseEvents(true,{forward:true});ignored=true;}return;}
-    const point=screen.getCursorScreenPoint(),bounds=overlay.getBounds();
-    const x=point.x-bounds.x,y=point.y-bounds.y;
-    const next=!(x>=rect.x&&x<=rect.x+rect.width&&y>=rect.y&&y<=rect.y+rect.height);
-    if(next!==ignored){overlay.setIgnoreMouseEvents(next,{forward:true});ignored=next;}
+    if(shapeAvailable||!overlayReady||!overlay?.isVisible()||!overlayVisibility.visible||overlayVisibility.suspended)return;
+    overlayVisibility.setIgnored(ignoreAtCursor());
   },100);
 }
-function syncView(window){if(window.isDestroyed())return;window.webContents.send('state',{type:'view-visible',value:true});window.webContents.send('state',{type:'snapshot',value:{settings,weather,voice:voice?.snapshot(),lyrics:lyrics?.state,media:mediaState,autostart,spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState},sequence:delivery.sent(window.webContents.id)});}
-function restoreOverlayInteraction(){
- if(quitting||!wantsOverlay()||!overlay||overlay.isDestroyed())return;
- overlay.setAlwaysOnTop(settings.topmost,'screen-saver');
- overlayVisibility?.recover();
- if(settings.topmost)overlay.moveTop?.();
+function clearOverlayActivity(){
+  overlayHeartbeat=0;overlayTransferIds=[];transfers?.lease(false);
 }
-function recreateOverlayAfterHide(){
- if(quitting)return;
- // Reattach Chromium input when the user explicitly shows the hidden island.
- const previous=overlay;overlayVisibility?.dispose();overlayVisibility=null;
- overlayHeartbeat=0;overlayTransferIds=[];transfers?.lease(false);
- if(previous){delivery.views.delete(previous.webContents.id);if(!previous.isDestroyed())previous.destroy();}
- overlay=null;lastShape='';ignored=false;createOverlay();
- applyOverlayProtection(overlayProtection);
+function syncView(window){if(window.isDestroyed())return;window.webContents.send('state',{type:'view-visible',value:true});window.webContents.send('state',{type:'snapshot',value:{settings,weather,voice:voice?.snapshot(),lyrics:lyrics?.state,media:mediaState,autostart,vpnStartup,spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState},sequence:delivery.sent(window.webContents.id)});}
+function restoreOverlayInteraction(){
+  if(quitting||!wantsOverlay()||!overlayReady||overlay.isDestroyed())return;
+  if(settings.topmost)overlay.setAlwaysOnTop(true,'screen-saver');
+  if(overlayVisibility.recover()&&settings.topmost)overlay.moveTop?.();
+}
+function scheduleOverlayDisplayRecovery(){
+  clearTimeout(overlayDisplayTimer);
+  overlayDisplayTimer=setTimeout(()=>{
+    if(quitting)return;
+    positionEditor?.close();
+    positionOverlay();
+    restoreOverlayInteraction();
+  },250);
+}
+function restartOverlay(window){
+  // Rate-limit recovery so a persistent Chromium failure cannot cause a window creation loop.
+  if(quitting||window!==overlay||window.isDestroyed()||performance.now()-lastOverlayRestart<30000)return;
+  if(overlayVisibility.suspended){
+    overlayRestartTimer=setTimeout(()=>restartOverlay(window),1000);
+    return;
+  }
+  lastOverlayRestart=performance.now();
+  overlayReady=false;
+  overlayVisibility.dispose();
+  clearOverlayActivity();
+  clearTimeout(compactShrinkTimer);
+  delivery.views.delete(window.webContents.id);
+  window.destroy();
+  lastShape='';shapeAvailable=true;compactWindowWidth=600;rect={x:120,y:24,width:360,height:64};
+  createOverlay();
 }
 function configureWindow(window) {
   applyAppIdentity(window);
@@ -163,7 +184,7 @@ function configureWindow(window) {
   window.webContents.on('will-navigate',event=>event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_,__,callback)=>callback(false));
   const visible=()=>{if(!window.isDestroyed()&&!window.isMinimized?.())syncView(window);};
-  window.on('show',visible);window.on('restore',visible);
+  if(window!==overlay){window.on('show',visible);window.on('restore',visible);}
   for(const event of ['hide','minimize'])window.on(event,()=>{if(!window.isDestroyed())window.webContents.send('state',{type:'view-visible',value:false});});
 }
 function createDashboard() {
@@ -179,12 +200,32 @@ function createDashboard() {
 }
 function createOverlay() {
   overlay=new BrowserWindow({...backgroundWindowOptions(process.platform),width:600,height:760,frame:false,transparent:true,resizable:false,hasShadow:false,skipTaskbar:true,focusable:false,alwaysOnTop:true,show:false,title:'EclipseIsland',backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,focusOnNavigation:false,backgroundThrottling:false,autoplayPolicy:'no-user-gesture-required'}});
-  overlayVisibility=new OverlayVisibility(overlay,{beforeShow:()=>{ignored=false;lastShape='';clipOverlay();syncView(overlay);},afterHide:()=>{ignored=true;overlayHeartbeat=0;overlayTransferIds=[];transfers?.lease(false);}});
-  configureWindow(overlay);
+  const window=overlay;
+  overlayVisibility=new OverlayVisibility(window,{
+    beforeShow:()=>syncView(window),afterHide:clearOverlayActivity,ignoreAtCursor,
+    updateShape:()=>{lastShape='';clipOverlay();}
+  });
+  configureWindow(window);
   clipOverlay();
-  overlay.loadFile(path.join(__dirname,'../src/overlay.html'),{query:{view:'overlay'}});
-  const window=overlay;window.once('ready-to-show',()=>{if(window!==overlay||window.isDestroyed())return;window.setFocusable(false);applyMaterials();positionOverlay();});
-  // Native clipping supplies hit-testing too; no global mouse polling is needed.
+  applyOverlayProtection(overlayProtection);
+  window.once('ready-to-show',()=>{
+    if(window!==overlay||window.isDestroyed())return;
+    overlayReady=true;
+    window.setAlwaysOnTop(settings.topmost,'screen-saver');
+    positionOverlay();
+  });
+  window.on('unresponsive',()=>{
+    if(window!==overlay)return;
+    clearTimeout(overlayRestartTimer);
+    overlayRestartTimer=setTimeout(()=>restartOverlay(window),2500);
+  });
+  window.on('responsive',()=>{if(window===overlay)clearTimeout(overlayRestartTimer);});
+  window.webContents.on('render-process-gone',(_event,details)=>{
+    if(quitting||window!==overlay||details.reason==='clean-exit')return;
+    clearTimeout(overlayRestartTimer);
+    overlayRestartTimer=setTimeout(()=>restartOverlay(window),250);
+  });
+  window.loadFile(path.join(__dirname,'../src/overlay.html'),{query:{view:'overlay'}});
 }
 async function refreshWeather(force=false) {
   const generation=++weatherGeneration;
@@ -195,10 +236,36 @@ async function refreshWeather(force=false) {
   catch(error){if(generation!==weatherGeneration)return weather;weather={...weather,status:'error',error:error.message};}
   broadcast('weather',weather);return weather;
 }
+function connectStartupVpn(pinnedExecutable){
+  if(quitting||process.platform!=='win32'||settings.startupVpn==='off')return null;
+  clearTimeout(vpnStartupTimer);
+  const client=settings.startupVpn;
+  if(vpnStartupTask&&vpnStartup.client===client)return vpnStartupTask;
+  vpnStartup={client,pending:true};
+  broadcast('vpn-startup',vpnStartup);
+  const task=startVpnAtLogin(client,{app,shell,pinnedExecutable}).then(result=>{
+    if(vpnStartupTask===task){
+      vpnStartup=result;
+      if(!quitting)broadcast('vpn-startup',result);
+    }
+    return result;
+  }).finally(()=>{if(vpnStartupTask===task)vpnStartupTask=null;});
+  vpnStartupTask=task;
+  return task;
+}
+async function connectPinnedVpn(target){
+  const client=settings.startupVpn;
+  if(quitting||process.platform!=='win32'||client==='off')return false;
+  const executable=await findPinnedVpn(client,target,{app,shell});
+  if(!executable||settings.startupVpn!==client)return false;
+  const result=await connectStartupVpn(executable);
+  if(result?.error)throw Error(result.error);
+  return !!result;
+}
 function registerIPC() {
   const handle=(channel,fn)=>ipcMain.handle(channel,(event,...args)=>{if(!trusted(event))throw new Error('Unknown sender');return fn(...args);});
   const listen=(channel,fn)=>ipcMain.on(channel,(event,...args)=>{if(trusted(event))fn(event,...args);});
-  handle('init',()=>({settings,weather,voice:voice?.snapshot(),overlayWidthLimit:availableOverlayWidth(),lyrics:lyrics?.state,media:mediaState,nativeBlur,autostart,platform:process.platform,version:app.getVersion(),spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState,shortcuts,monitors:screen.getAllDisplays().map((d,i)=>({id:d.id,label:d.label || `Экран ${i+1}`}))}));
+  handle('init',()=>({settings,weather,voice:voice?.snapshot(),overlayWidthLimit:availableOverlayWidth(),lyrics:lyrics?.state,media:mediaState,nativeBlur,autostart,vpnStartup,platform:process.platform,version:app.getVersion(),spotifySetup:spotifySetup?.state,capture:capture?.snapshot()||null,transfers:transferState,tools:tools?.snapshot()||null,replay:replay?.snapshot()||null,downloads:downloadsState,shortcuts,monitors:screen.getAllDisplays().map((d,i)=>({id:d.id,label:d.label || `Экран ${i+1}`}))}));
   handle('settings:save',input=>{
     const next=sanitize(input);const previous=settings;
     const startupChanged=next.autoLaunch!==previous.autoLaunch;
@@ -214,6 +281,10 @@ function registerIPC() {
     if(next.showDownloads!==previous.showDownloads){if(next.showDownloads)downloads?.start();else downloads?.stop();}
     if(!settings.replaceTransferWindow||!settings.showTransfers)transfers?.lease(false);
     tools?.updatePreviewTheme();capture?.updatePreviewTheme();broadcast('settings',settings);if(startupChanged)broadcast('autostart',autostart);return settings;
+  });
+  ipcMain.handle('vpn:connect',event=>{
+    if(!dashboard||dashboard.isDestroyed()||event.sender!==dashboard.webContents)throw Error('Unknown sender');
+    return connectStartupVpn();
   });
   ipcMain.handle('system:stats',event=>{
     if(!dashboard||dashboard.isDestroyed()||event.sender!==dashboard.webContents)throw Error('Unknown sender');
@@ -246,7 +317,7 @@ function registerIPC() {
   handle('launcher:processes',()=>tools.listProcesses().catch(error=>({ok:false,error:error.message})));
   listen('island:compact-width',(event,value)=>{if(event.sender!==overlay?.webContents||!Number.isFinite(value))return;const next=Math.max(600,Math.min(availableOverlayWidth()+8,Math.ceil(value)));clearTimeout(compactShrinkTimer);if(next<compactWindowWidth)compactShrinkTimer=setTimeout(()=>{compactWindowWidth=next;positionOverlay({geometryOnly:true});},750);else if(next!==compactWindowWidth){compactWindowWidth=next;positionOverlay({geometryOnly:true});}});
   listen('island:input-ready',(event,epoch)=>{if(event.sender===overlay?.webContents&&Number.isSafeInteger(epoch))overlayVisibility?.inputReady(epoch);});
-  listen('island:focus-input',(event,value)=>{if(event.sender===overlay?.webContents&&wantsOverlay()){overlay.setFocusable(!!value);if(value)overlay.focus();}});
+  listen('island:focus-input',(event,value)=>{if(event.sender===overlay?.webContents&&overlayReady&&wantsOverlay()&&!overlayVisibility.suspended){overlay.setFocusable(!!value);if(value)overlay.focus();}});
   handle('launcher:action',async(action,id,value)=>{try{return await tools.launcher(action,id,value,dashboard?.isVisible()?dashboard:undefined);}catch(error){return {ok:false,error:error.message};}});
   handle('screenshot:action',async(action,id)=>tools.screenshot(action,id).catch(error=>({ok:false,error:error.message})));
   handle('desktop-tools:save',patch=>tools.save(patch));
@@ -269,7 +340,7 @@ function registerIPC() {
   handle('capture:sources',()=>capture?capture.sources():[]);
   handle('capture:save',async patch=>{if(!capture)throw Error('Настройка записи доступна в Windows');const value=await capture.save(patch);await replay?.configure(capture.store.settings,!capture.current&&!captureDesktopSuspended);configureCaptureShortcuts();return value;});
   handle('transfers:action',(action,id)=>{const result=transfers?.command(action,id)||{ok:false,error:'Операция недоступна'};if(action==='cancel'&&result.ok)completionNotices.cancel(id);return result;});
-  listen('activities:heartbeat',(event,ids)=>{if(event.sender===overlay?.webContents){overlayHeartbeat=performance.now();overlayTransferIds=Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&/^\d+$/.test(x)).slice(0,12):[];transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!!overlay?.isVisible()&&transferState.status==='ready',overlayTransferIds);}});
+  listen('activities:heartbeat',(event,ids)=>{if(event.sender===overlay?.webContents){overlayHeartbeat=performance.now();overlayTransferIds=Array.isArray(ids)?ids.filter(x=>typeof x==='string'&&/^\d+$/.test(x)).slice(0,12):[];transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!overlayVisibility?.suspended&&!!overlay?.isVisible()&&transferState.status==='ready',overlayTransferIds);}});
   handle('capture:folder',()=>capture?.folder(dashboard));
   handle('spotify:setup',()=>spotifySetup.run(true));
   handle('spotify:setup-log',async()=>{const error=await shell.openPath(path.join(preferencesDirectory,'spotify-setup.log'));return {ok:!error,error:error||null};});
@@ -344,6 +415,9 @@ if(!app.requestSingleInstanceLock()){
       try{settings=migrateLegacySettings(JSON.parse(fs.readFileSync(path.join(app.getPath('appData'),'island-pc','settings.json'),'utf8')));}catch{settings=sanitize();}
     }
     autostart=configureAutostart(app,settings.autoLaunch);
+    if(process.platform==='win32'&&settings.startupVpn!=='off'){
+      vpnStartupTimer=setTimeout(connectStartupVpn,2500);
+    }
     if(process.platform==='win32'){
       capture=new CaptureController({app,BrowserWindow,desktopCapturer,dialog,shell,protocol,ipcMain,screen},preferencesDirectory,value=>{broadcast('capture',value);if(recordWasActive&&!value.active&&!waitingForCaptureQuit&&!captureDesktopSuspended)replay?.configure(capture.store.settings,true);recordWasActive=value.active;},config=>{
         applyOverlayProtection(config?.excludeIsland);
@@ -355,7 +429,7 @@ if(!app.requestSingleInstanceLock()){
     spotifySetup=new SpotifySetup(preferencesDirectory,value=>broadcast('spotify-setup',value));
     downloads=new DownloadsMonitor(preferencesDirectory,value=>{downloadsState=value;completionNotices.download(value);broadcast('downloads',value);},{folder:app.getPath('downloads'),telegramFolders:process.env.APPDATA?[path.join(process.env.APPDATA,'Telegram Desktop','tdata','temp_data')]:[],ayuFolders:process.env.APPDATA?['AyuGram','AyuGram Desktop','AyuGramDesktop'].map(name=>path.join(process.env.APPDATA,name,'tdata','temp_data')):[]});
     downloads.setAyuFolder(settings.ayuDownloadFolder);downloadsState=downloads.snapshot();
-    tools=new DesktopTools({app,BrowserWindow,desktopCapturer,screen,clipboard,ClipboardItem,nativeImage,shell,dialog,ipcMain},preferencesDirectory,value=>broadcast('tools',value),{restoreOverlay:restoreOverlayInteraction,getTheme:()=>settings,hideSurfaces:config=>{
+    tools=new DesktopTools({app,BrowserWindow,desktopCapturer,screen,clipboard,ClipboardItem,nativeImage,shell,dialog,ipcMain},preferencesDirectory,value=>broadcast('tools',value),{connectPinnedVpn,restoreOverlay:restoreOverlayInteraction,getTheme:()=>settings,hideSurfaces:config=>{
       const resume=config.excludeIsland?overlayVisibility?.suspend():null;
       const hiddenDashboard=config.hideSettings&&dashboard&&!dashboard.isDestroyed()&&dashboard.isVisible()?dashboard:null;
       if(hiddenDashboard)try{hiddenDashboard.hide();}catch{}
@@ -406,17 +480,19 @@ if(!app.requestSingleInstanceLock()){
     capturePower=new CapturePower(powerMonitor,{probeInput:tools.windowsFrame?.probeInputDesktop.bind(tools.windowsFrame),watchCapture:()=>!!(capture?.current||captureStartIntent||replay?.window||capture?.store.settings.replayEnabled),restricted:value=>{captureDesktopSuspended=value;if(value&&captureStartIntent)captureStartIntent.cancelled=true;},stopRecording:()=>capture?.stop(),suspendReplay:()=>replay?.configure(capture.store.settings,false),resumeReplay:()=>!quitting&&!waitingForCaptureQuit&&!capture?.current?replay?.configure(capture.store.settings,true):undefined,onError:error=>console.warn('Capture power transition:',error?.message||'failed')});
     replay?.configure(capture.store.settings,true);
     voice.configure(settings.voiceEnabled,settings.voiceMicrophone);configureCaptureShortcuts();transfers?.configure(settings.showTransfers);if(settings.showDownloads)downloads?.start();
-    activityLeaseTimer=setInterval(()=>transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!!overlay?.isVisible()&&performance.now()-overlayHeartbeat<2000&&transferState.status==='ready',overlayTransferIds),500);
+    activityLeaseTimer=setInterval(()=>transfers?.lease(!!settings.showTransfers&&!!settings.replaceTransferWindow&&wantsOverlay()&&!overlayVisibility?.suspended&&!!overlay?.isVisible()&&performance.now()-overlayHeartbeat<2000&&transferState.status==='ready',overlayTransferIds),500);
     spotifySetup.run().catch(error=>console.error('Spotify setup failed',error.code||error.message));
     refreshWeather();weatherTimer=setInterval(refreshWeather,15*60*1000);
     for(const event of ['display-metrics-changed','display-removed','display-added']){
-      screen.on(event,()=>{positionEditor?.close();positionOverlay();});
+      screen.on(event,scheduleOverlayDisplayRecovery);
     }
+    powerMonitor?.on('resume',scheduleOverlayDisplayRecovery);
+    powerMonitor?.on('unlock-screen',scheduleOverlayDisplayRecovery);
   });
   app.on('before-quit',event=>{
     if(captureStartIntent)captureStartIntent.cancelled=true;
     if(capture?.current||capture?.trimJob||replay?.window||replay?.saving){event.preventDefault();if(!waitingForCaptureQuit){waitingForCaptureQuit=true;Promise.allSettled([capture?.stop(),capture?.trimJob,replay?.configure(capture.store.settings,false)]).finally(()=>app.quit());}return;}
-    quitting=true;positionEditor?.close();hardwareStats.stop();foregroundMonitor?.stop();capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();systemHud?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
+    quitting=true;clearTimeout(vpnStartupTimer);clearTimeout(overlayDisplayTimer);clearTimeout(overlayRestartTimer);overlayVisibility?.dispose();positionEditor?.close();hardwareStats.stop();foregroundMonitor?.stop();capturePower?.dispose();voice?.stop();systemVolume.stop();clearTimeout(compactShrinkTimer);lyrics?.stop();crosshair?.stop();systemHud?.stop();tools?.close();clearInterval(activityLeaseTimer);transfers?.stop();downloads?.stop();clearInterval(fallbackHitTimer);clearInterval(weatherTimer);media?.stop();spotifySetup?.stop();globalShortcut.unregisterAll();});
   app.on('window-all-closed',()=>{});
   app.on('activate',()=>{if(app.isReady())createDashboard();});
 }

@@ -63,6 +63,35 @@ test('process listing deduplicates EXE paths and pinning only accepts a current 
 test('launch all continues after one missing target and reports the result',async()=>{
  const f=fixture();try{for(const name of ['A.exe','B.exe','C.exe']){const file=path.join(f.dir,name);fs.writeFileSync(file,'exe');await f.tools.addTarget(file,'app');}fs.unlinkSync(f.tools.entries[1].target);const result=await f.tools.launcher('open-all');assert.equal(result.launched,2);assert.equal(result.total,3);assert.equal(result.ok,false);assert.equal(f.opened.length,2);assert.equal(f.tools.launchingAll,false);assert.ok(f.states.some(x=>x.launchingAll));}finally{f.close();}
 });
+test('opening a VPN pin from the island connects it for both single and group launches', async () => {
+ const f = fixture();
+ try {
+  const vpn = path.join(f.dir, 'Happ.lnk');
+  const editor = path.join(f.dir, 'Editor.exe');
+  for (const target of [vpn, editor]) {
+   fs.writeFileSync(target, 'application');
+   await f.tools.addTarget(target, 'app');
+  }
+  const connected = [];
+  f.tools.connectPinnedVpn = async target => {
+   if (target !== vpn) return false;
+   connected.push(target);
+   return true;
+  };
+  assert.equal((await f.tools.launcher('open', f.tools.entries[0].id)).ok, true);
+  assert.deepEqual(connected, [vpn]);
+  assert.deepEqual(f.opened, []);
+  assert.equal((await f.tools.launcher('open-all')).launched, 2);
+  assert.deepEqual(connected, [vpn, vpn]);
+  assert.deepEqual(f.opened, [editor]);
+
+  f.tools.connectPinnedVpn = async () => false;
+  await f.tools.launcher('open', f.tools.entries[0].id);
+  assert.deepEqual(f.opened, [editor, vpn]);
+ } finally {
+  f.close();
+ }
+});
 test('internal photo viewer authorizes only its own renderer and restores the island when closed',async()=>{
  const f=fixture();try{const result=await f.tools.take('screen');await f.tools.screenshot('open',result.id);const window=f.windows[0];assert.throws(()=>f.handlers['screenshot-preview:frame']({sender:{}}));assert.ok(f.handlers['screenshot-preview:frame']({sender:window.webContents}).image.startsWith('data:image/png;'));await f.handlers['screenshot-preview:action']({sender:window.webContents},'copy');assert.equal(f.writes.length,2);f.events['screenshot-preview:close']({sender:{}});assert.equal(window.isDestroyed(),false);f.events['screenshot-preview:close']({sender:window.webContents});assert.equal(f.overlayRestored(),1);assert.equal(f.tools.viewers.size,0);}finally{f.close();}
 });

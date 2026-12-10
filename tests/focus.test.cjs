@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {EventEmitter}=require('node:events');
 test('island is nonactivating and media updates do not focus or show game-overlay windows',async()=>{
-  const windows=[],accelerators=new Map(),startedServices=[];let update,restoreFromPreview,hideScreenshotSurfaces;
+  const windows=[],accelerators=new Map(),startedServices=[],ipcHandlers=new Map();let update,restoreFromPreview,hideScreenshotSurfaces,savedSettings;const vpnLaunches=[];
   // Exercise the Windows startup branch on every host without starting native services.
   const testProcess={...process,platform:'win32',env:{},argv:[process.execPath]};
   class Window extends EventEmitter{
@@ -13,12 +13,14 @@ test('island is nonactivating and media updates do not focus or show game-overla
   class Tray extends EventEmitter{setToolTip(){}setContextMenu(){}}
   const flags=new Map([['disable-features','ExistingFeature']]);
   const app=new EventEmitter();app.commandLine={appendSwitch:(name,value)=>flags.set(name,value||''),getSwitchValue:name=>flags.get(name)||''};Object.assign(app,{requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),isReady:()=>true,setName:()=>{},setPath:()=>{},setAppUserModelId:()=>{},getPath:()=>'/mock',getAppPath:()=>'/mock/project',getLoginItemSettings:()=>({openAtLogin:false,launchItems:[]}),setLoginItemSettings:()=>{},getVersion:()=> '0.3.0'});
-  const screen=new EventEmitter();Object.assign(screen,{getAllDisplays:()=>[{id:1,bounds:{x:0,y:0,width:1920,height:1080}}],getPrimaryDisplay:()=>({bounds:{x:0,y:0,width:1920,height:1080}})});
-  const electron={powerMonitor:new EventEmitter(),app,BrowserWindow:Window,screen,ipcMain:{on(){},handle(){}},globalShortcut:{register:(key,fn)=>{accelerators.set(key,fn);return true;}},Tray,Menu:{buildFromTemplate:()=>[]},nativeImage:{createFromPath:()=>({})},shell:{}};
+  let primary={id:1,bounds:{x:0,y:0,width:1920,height:1080}};
+  const screen=new EventEmitter();Object.assign(screen,{getAllDisplays:()=>[primary],getPrimaryDisplay:()=>primary});
+  const electron={powerMonitor:new EventEmitter(),app,BrowserWindow:Window,screen,ipcMain:{on(){},handle(name,handler){ipcHandlers.set(name,handler);}},globalShortcut:{register:(key,fn)=>{accelerators.set(key,fn);return true;}},Tray,Menu:{buildFromTemplate:()=>[]},nativeImage:{createFromPath:()=>({})},shell:{}};
   const main=path.join(__dirname,'../electron/main.cjs');
   const requireMock=name=>{
     if(name==='electron')return electron;
-    if(name==='node:fs')return {mkdirSync:()=>{},writeFileSync:()=>{},renameSync:()=>{},readFileSync:()=>{throw new Error('No saved settings');}};
+    if(name==='node:fs')return {mkdirSync:()=>{},writeFileSync:()=>{},renameSync:()=>{},readFileSync:file=>{if(savedSettings&&path.basename(file)==='settings.json')return JSON.stringify(savedSettings);throw new Error('No saved settings');}};
+    if(name==='./vpn-startup.cjs')return {startVpnAtLogin:async client=>{vpnLaunches.push(client);return {client};}};
     if(name==='./spotify-direct.cjs')return {readToken:()=> 'a'.repeat(64)};
     if(name==='./media-hub.cjs')return {MediaHub:class{constructor(callback){this.state={};update=value=>{this.state={...this.state,...value};callback(value);};}start(){}}};
     if(name==='./capture.cjs')return {CaptureController:class{
@@ -40,7 +42,13 @@ test('island is nonactivating and media updates do not focus or show game-overla
     if(name.startsWith('./'))return require(path.resolve(path.dirname(main),name));
     return require(name);
   };
-  vm.runInNewContext(fs.readFileSync(main,'utf8'),{require:requireMock,__dirname:path.dirname(main),process:testProcess,setInterval:()=>1,clearInterval:()=>{},setTimeout,console});
+  const timers=new Map();let timerId=0;
+  const globals={require:requireMock,__dirname:path.dirname(main),process:testProcess,setInterval:()=>1,clearInterval:()=>{},console,performance,
+    setTimeout:(fn,delay)=>{timers.set(++timerId,{fn,delay});return timerId;},clearTimeout:id=>timers.delete(id)};
+  const run=argv=>vm.runInNewContext(fs.readFileSync(main,'utf8'),{...globals,process:{...testProcess,argv}});
+  const runTimer=async delay=>{for(const [id,timer] of [...timers])if(timer.delay===delay&&timers.delete(id))await timer.fn();};
+  savedSettings={autoLaunch:false,startupVpn:'happ',monitor:1};
+  run(testProcess.argv);
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(startedServices,['capture','replay','transfers'],'Windows services are isolated while their startup branch is exercised');
   assert.equal(flags.has('disable-background-timer-throttling'),false);assert.equal(flags.has('disable-renderer-backgrounding'),false);assert.equal(flags.get('disable-features'),'ExistingFeature');
@@ -51,11 +59,34 @@ test('island is nonactivating and media updates do not focus or show game-overla
   assert.deepEqual(overlay.materials,[],'no native background calls, including none, on the transparent overlay');
   assert.ok(overlay.shapes.length>0);assert.ok(overlay.shapes.every(shape=>shape.length>0));
   const hide=accelerators.get('CommandOrControl+Alt+I');assert.equal(typeof hide,'function');hide();assert.equal(overlay.visible,true,'hide animation starts before native Hide');await new Promise(resolve=>setTimeout(resolve,230));assert.equal(overlay.visible,true,'native HWND stays alive');assert.equal(overlay.opacity,0);assert.equal(overlay.ignored,true);
-  const original=overlay;hide();assert.equal(original.destroyed,true,'return replaces the native input surface');overlay=windows.at(-1);assert.notEqual(overlay,original);overlay.emit('ready-to-show');assert.equal(overlay.visible,true);assert.equal(overlay.ignored,false);assert.ok(overlay.shapes.length>0);assert.equal(overlay.focuses,0);
-  // Repeated hotkey cycles cannot leave old timers or a stale ready callback in charge.
-  for(let i=0;i<4;i++){const old=overlay;hide();hide();overlay=windows.at(-1);assert.equal(old.destroyed,true);assert.notEqual(overlay,old);old.emit('ready-to-show');overlay.emit('ready-to-show');assert.equal(overlay.visible,true);assert.equal(overlay.ignored,false);assert.equal(overlay.focuses,0);assert.equal(overlay.options.type,'toolbar');}
-  // Hide while the fresh window is still loading, then show again.
-  hide();hide();const loading=windows.at(-1);hide();loading.emit('ready-to-show');assert.equal(loading.opacity,0);hide();overlay=windows.at(-1);assert.equal(loading.destroyed,true);overlay.emit('ready-to-show');assert.equal(overlay.ignored,false);assert.equal(overlay.opacity,1);
+  const original=overlay;
+  hide();assert.equal(overlay.visible,true);assert.equal(overlay.ignored,false);assert.equal(overlay.opacity,1);
+  for(let i=0;i<4;i++){hide();hide();}
+  assert.equal(windows.filter(w=>w.options.skipTaskbar).length,1);
+  assert.equal(original.destroyed,undefined);assert.equal(overlay.focuses,0);
+
+  const firstShapeCount=overlay.shapes.length;
+  overlay.ignored=true;
+  primary={id:2,bounds:{x:1920,y:0,width:1280,height:800}};
+  screen.emit('display-removed');screen.emit('display-added');screen.emit('display-metrics-changed');
+  assert.equal([...timers.values()].filter(timer=>timer.delay===250).length,1);
+  await runTimer(250);
+  assert.equal(overlay.getBounds().x,2260);
+  assert.equal(overlay.ignored,false);assert.ok(overlay.shapes.length>firstShapeCount);
+  assert.equal(overlay.focuses,0);
+
+  hide();await new Promise(resolve=>setTimeout(resolve,230));
+  electron.powerMonitor.emit('resume');await runTimer(250);
+  assert.equal(overlay.opacity,0);assert.equal(overlay.ignored,true);
+  hide();
+  overlay.webContents.emit('render-process-gone',{}, {reason:'crashed'});
+  await runTimer(250);
+  assert.equal(original.destroyed,true);
+  overlay=windows.at(-1);assert.equal(overlay.shows,0);
+  hide();hide();
+  overlay.emit('ready-to-show');assert.equal(overlay.ignored,false);assert.equal(overlay.opacity,1);
+  overlay.webContents.emit('render-process-gone',{}, {reason:'crashed'});await runTimer(250);
+  assert.equal(windows.at(-1),overlay,'repeated Chromium failure does not spawn a window loop');
 
   const dashboard=windows.find(w=>!w.options.skipTaskbar);assert.equal(dashboard.messages.some(m=>m.type==='media'),false,'hidden settings receive no media ticks');
   dashboard.webContents.emit('dom-ready');assert.equal(dashboard.visible,true,'HTML loader is shown without waiting for media or ready-to-show');
@@ -85,12 +116,35 @@ test('island is nonactivating and media updates do not focus or show game-overla
   assert.equal(overlay.focuses,0);assert.equal(overlay.shows,showCount);
   update({available:true,title:'After crop',active:true});assert.equal(overlay.messages.at(-1).value.title,'After crop');
   assert.deepEqual(startedServices,['capture','replay','transfers'],'restoring screenshot surfaces does not restart services');
+  await runTimer(2500);
+  assert.deepEqual(vpnLaunches,['happ'],'manual startup connects even with Windows autostart disabled');
+  vpnLaunches.length=0;
   windows.length=0;
-  vm.runInNewContext(fs.readFileSync(main,'utf8'),{require:requireMock,__dirname:path.dirname(main),process:{...testProcess,argv:[process.execPath,'--autostart']},setInterval:()=>1,clearInterval:()=>{},setTimeout,console});
+  savedSettings={autoLaunch:true,startupVpn:'incy'};
+  run([process.execPath,'--autostart']);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(windows.length,1,'login launch creates only the island, without settings');assert.equal(windows[0].options.focusable,false);
+  await runTimer(2500);assert.deepEqual(vpnLaunches,['incy']);
+
+  vpnLaunches.length=0;
+  windows.length=0;
+  run(testProcess.argv);
+  await new Promise(resolve=>setImmediate(resolve));
+  const connectVpn=ipcHandlers.get('vpn:connect');
+  assert.throws(()=>connectVpn({sender:windows.find(w=>w.options.skipTaskbar).webContents}),/Unknown sender/);
+  await connectVpn({sender:windows.find(w=>!w.options.skipTaskbar).webContents});
+  await runTimer(2500);
+  assert.deepEqual(vpnLaunches,['incy'],'the settings button sends one request when clicked before auto-connect');
+
+  vpnLaunches.length=0;
+  savedSettings={autoLaunch:true,startupVpn:'off'};
+  run(testProcess.argv);
+  await new Promise(resolve=>setImmediate(resolve));
+  await runTimer(2500);
+  assert.deepEqual(vpnLaunches,[],'startup with VPN set to off sends no request');
+
   let blockedNotice=false,quit=false;app.requestSingleInstanceLock=()=>false;app.quit=()=>{quit=true;};electron.dialog={showErrorBox:()=>{blockedNotice=true;}};
-  vm.runInNewContext(fs.readFileSync(main,'utf8'),{require:requireMock,__dirname:path.dirname(main),process:testProcess,setInterval:()=>1,clearInterval:()=>{},setTimeout,console});
+  run(testProcess.argv);
   assert.equal(blockedNotice,true,'starting an update cannot silently show an unknown older instance');assert.equal(quit,true);
 
 });
