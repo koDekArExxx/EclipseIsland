@@ -14,7 +14,7 @@ function pixelCrop(rect,bounds,size){
  const x=Math.floor(left*size.width/bounds.width),y=Math.floor(top*size.height/bounds.height);
  return {x,y,width:Math.min(size.width-x,Math.ceil(right*size.width/bounds.width)-x),height:Math.min(size.height-y,Math.ceil(bottom*size.height/bounds.height)-y)};
 }
-const shotDefaults=Object.freeze({copy:true,format:'png',quality:90,maxHeight:0,countdown:0,excludeIsland:true,hideSettings:true,notifications:true,openAfter:false,showCursor:true,monitor:'cursor'});
+const shotDefaults=Object.freeze({copy:true,format:'png',quality:95,maxHeight:0,countdown:0,excludeIsland:true,hideSettings:true,notifications:true,openAfter:false,showCursor:true,monitor:'cursor'});
 function shotSettings(input={},previous=shotDefaults){
  const out={...shotDefaults,...previous};for(const key of ['copy','excludeIsland','hideSettings','notifications','openAfter','showCursor'])if(typeof input[key]==='boolean')out[key]=input[key];
  if(['png','jpg'].includes(input.format))out.format=input.format;
@@ -159,7 +159,10 @@ class DesktopTools{
      if(done)return null;
      if(!source||source.isEmpty())throw Error('Не удалось получить изображение выбранного экрана');
      const {width:pixelWidth,height:pixelHeight}=source.getSize();
-     return {image:'data:image/jpeg;base64,'+source.toJPEG(85).toString('base64'),pixelWidth,pixelHeight,theme:this.getTheme()};
+     // Bound synchronous PNG compression on very large displays. Crops always use the source.
+     const lossless=pixelWidth*pixelHeight<=6000000;
+     const bytes=lossless?source.toPNG():source.toJPEG(96);
+     return {image:'data:image/'+(lossless?'png':'jpeg')+';base64,'+bytes.toString('base64'),pixelWidth,pixelHeight,theme:this.getTheme()};
     });
     this.selection={window,frame,finish};
     frame.catch(error=>finish(null,error));
@@ -206,8 +209,8 @@ class DesktopTools{
    if(config.maxHeight&&image.getSize().height>config.maxHeight)image=image.resize({height:config.maxHeight,quality:'best'});
    const {width,height}=image.getSize(),id=randomUUID(),name='EclipseIsland-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+id.slice(0,6)+'.'+config.format,file=path.join(config.folder,name);
    const png=config.format==='png'?image.toPNG():null,encoded=png||image.toJPEG(config.quality);await fs.promises.writeFile(file,encoded,{flag:'wx'});
-   const scale=Math.min(1,240/width,150/height),thumbnail=image.resize({width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))});
-   const entry={id,name,file,format:config.format,width,height,createdAt:Date.now(),thumbnail:'data:image/jpeg;base64,'+thumbnail.toJPEG(80).toString('base64')};this.recent=[entry,...this.recent].slice(0,24);this.persist();
+   const scale=Math.min(1,240/width,150/height),thumbnail=scale===1?image:image.resize({quality:'best',width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))});
+   const entry={id,name,file,format:config.format,width,height,createdAt:Date.now(),thumbnail:'data:image/jpeg;base64,'+thumbnail.toJPEG(90).toString('base64')};this.recent=[entry,...this.recent].slice(0,24);this.persist();
    if(config.copy){
     let clipboardTimer;
     try{

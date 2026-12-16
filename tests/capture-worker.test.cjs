@@ -11,7 +11,7 @@ async function fixture(options={}){
  const video={videoWidth:options.width||1920,videoHeight:options.height||1080,srcObject:null,play:async()=>{}};
  if(options.frameCallbacks){video.requestVideoFrameCallback=fn=>{nextFrame=fn;return 1;};video.cancelVideoFrameCallback=()=>{nextFrame=null;};}
  if(options.manualFrames)outputTrack.requestFrame=()=>requestedFrames++;
- const canvas={getContext:()=>({drawImage(){paints++;}}),captureStream:()=>output};
+ const ctx={drawImage(){paints++;}};const canvas={getContext:()=>ctx,captureStream:()=>output};
  class Recorder{
   static isTypeSupported(type){if(options.allCodecs)return true;return options.h264?type.includes('avc1'):type.includes('vp8');}
   constructor(stream,settings){this.stream=stream;this.settings=settings;this.state='inactive';this.events={};recorder=this;}
@@ -27,7 +27,7 @@ async function fixture(options={}){
 
  const api={format:async value=>formats.push(value),init:async()=>config,chunk:async bytes=>{if(options.writeError)throw Error('Disk full');await new Promise(r=>setTimeout(r,2));chunks.push(Buffer.from(bytes).toString());},report:state=>reports.push(state),finish:async state=>{finished=state;},on:fn=>command=fn};
  await vm.runInNewContext(source,{window:{captureWorker:api,capturePolicy:require('../src/capture-policy.js')},document:{querySelector:selector=>selector==='video'?video:canvas},navigator:{mediaCapabilities:options.capabilities,mediaDevices:{getDisplayMedia:async()=>{if(options.captureError)throw Object.assign(Error('Capture failed'),{name:options.captureError});return screen;},getUserMedia:async request=>{requests.push(request);return request.video?screen:stream([request.audio.mandatory?restoredAudio:micTrack]);}}},MediaStream:function(values){return stream(values);},process:{argv:[]},MediaRecorder:Recorder,AudioContext:Audio,Blob,Uint8Array,performance:{now:()=>clock},setTimeout,clearTimeout,setInterval:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearInterval:id=>timers.delete(id)});
- return {reports,chunks,requests,tracks,video,canvas,output,formats,audioNodes,systemTrack,restoredAudio,requestedFrames:()=>requestedFrames,timers,paints:()=>paints,frame:ms=>{clock+=ms;nextFrame?.();},recorder:()=>recorder,finished:()=>finished,command:value=>command(value),advance:ms=>{clock+=ms;timers.forEach(x=>{if(x.ms===1000)x.fn();});}};
+ return {reports,chunks,requests,tracks,video,canvas,ctx,output,formats,audioNodes,systemTrack,restoredAudio,requestedFrames:()=>requestedFrames,timers,paints:()=>paints,frame:ms=>{clock+=ms;nextFrame?.();},recorder:()=>recorder,finished:()=>finished,command:value=>command(value),advance:ms=>{clock+=ms;timers.forEach(x=>{if(x.ms===1000)x.fn();});}};
 }
 test('recorder scales output, pauses elapsed time, serializes chunks and flushes the last chunk on stop',async()=>{
  const f=await fixture();assert.equal(f.canvas.width,1280);assert.equal(f.canvas.height,720);assert.match(f.recorder().settings.mimeType,/vp8/);
@@ -104,7 +104,7 @@ test('microphone processing applies high-pass and compression only to voice and 
 
 test('automatic quality scales bitrate while a manual bitrate is honored',async()=>{
  const automatic=await fixture({nativeTrack:true,h264:true,config:{height:1080,fps:60,quality:'auto'}});
- assert.equal(automatic.recorder().settings.videoBitsPerSecond,27371520);automatic.command('stop');await wait(()=>automatic.finished());
+ assert.equal(automatic.recorder().settings.videoBitsPerSecond,34836480);automatic.command('stop');await wait(()=>automatic.finished());
  const manual=await fixture({nativeTrack:true,h264:true,config:{height:1080,fps:60,quality:'manual',bitrate:12}});
  assert.equal(manual.recorder().settings.videoBitsPerSecond,12000000);manual.command('stop');await wait(()=>manual.finished());
 });
@@ -113,7 +113,7 @@ test('auto prefers a reported power-efficient codec over a software-only candida
  assert.match(f.recorder().settings.mimeType,/vp8/);assert.equal(f.reports[0].encodingEfficiency,'efficient');f.command('stop');await wait(()=>f.finished());
 });
 
-test('resize fallback draws only at the requested cadence even when the source callback is faster',async()=>{const f=await fixture({frameCallbacks:true,config:{height:720,fps:30}});for(let i=0;i<60;i++)f.frame(1000/60);assert.ok(f.paints()<=32&&f.paints()>=29);const before=f.paints();f.command('pause');for(let i=0;i<60;i++)f.frame(1000/60);assert.equal(f.paints(),before);f.command('stop');await wait(()=>f.finished());});
+test('resize fallback draws only at the requested cadence even when the source callback is faster',async()=>{const f=await fixture({frameCallbacks:true,config:{height:720,fps:30}});assert.equal(f.ctx.imageSmoothingQuality,"high");assert.equal(f.tracks[0].contentHint,"detail");for(let i=0;i<60;i++)f.frame(1000/60);assert.ok(f.paints()<=32&&f.paints()>=29);const before=f.paints();f.command('pause');for(let i=0;i<60;i++)f.frame(1000/60);assert.equal(f.paints(),before);f.command('stop');await wait(()=>f.finished());});
 
 test('canvas requests one encoded frame per selected draw and telemetry is quiet in replay',async()=>{
  const f=await fixture({manualFrames:true,frameCallbacks:true,config:{height:720,fps:30,mode:'replay'}});

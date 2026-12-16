@@ -67,7 +67,12 @@ class CaptureController{
  async refresh(){await this.recovery;this.recent=await this.store.list();this.publish();return this.snapshot();}
  save(patch){this.saves=this.saves.catch(()=>{}).then(async()=>{if(this.current)throw Error('Настройки можно менять после остановки записи');await this.store.saveSettings({...this.store.settings,...patch});this.publish();return this.snapshot();});return this.saves;}
  async folder(parent){if(this.current)throw Error('Сначала остановите запись');const result=await this.e.dialog.showOpenDialog(parent,{title:'Папка для видеозаписей',defaultPath:this.store.settings.folder,properties:['openDirectory','createDirectory']});if(!result.canceled)await this.save({folder:result.filePaths[0]});return this.snapshot();}
- async sources(){const own=new Set(this.e.BrowserWindow.getAllWindows().map(w=>w.getMediaSourceId?.()));return (await this.e.desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:192,height:108},fetchWindowIcons:false})).filter(x=>!own.has(x.id)).map(x=>({id:x.id,name:x.name,displayId:x.display_id,thumbnail:x.thumbnail.toDataURL()}));}
+ async sources(){
+  if(this.pendingSources)return this.pendingSources;
+  this.pendingSources=this.listSources();
+  try{return await this.pendingSources;}finally{this.pendingSources=null;}
+ }
+ async listSources(){const own=new Set(this.e.BrowserWindow.getAllWindows().map(w=>w.getMediaSourceId?.()));return (await this.e.desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:192,height:108},fetchWindowIcons:false})).filter(x=>!own.has(x.id)).map(x=>({id:x.id,name:x.name,displayId:x.display_id,thumbnail:x.thumbnail.toDataURL()}));}
  async start(){
   if(this.current||this.starting)return this.snapshot();this.starting=true;this.state={status:'starting',elapsed:0,bytes:0,error:null};this.publish();
   try{

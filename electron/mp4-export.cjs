@@ -20,8 +20,8 @@ function encodingArgs(entry,settings,mode){
  const bitrate=Math.max(2,Math.min(200,Number(settings.bitrate)||16)),audio=Math.max(128,Math.min(320,Number(settings.audioBitrate)||192));
  if(mode==='webm-copy')return ['-c','copy'];
  if(mode==='copy')return ['-c:v','copy','-c:a',entry.audioCodec==='aac'?'copy':'aac',...(entry.audioCodec==='aac'?[]:['-b:a',audio+'k'])];
- const video=mode==='h264_nvenc'?['-c:v',mode,'-preset','p2','-rc','vbr','-cq','20','-b:v',bitrate+'M']:mode==='h264_amf'?['-c:v',mode,'-quality','speed','-b:v',bitrate+'M']:mode==='h264_qsv'?['-c:v',mode,'-preset','veryfast','-b:v',bitrate+'M']:['-c:v','libx264','-threads',String(Math.max(1,Math.min(4,(os.availableParallelism?.()||4)-1))),'-preset','ultrafast','-crf','18','-maxrate',bitrate+'M','-bufsize',(bitrate*2)+'M'];
- return [...video,'-pix_fmt','yuv420p','-fps_mode','vfr','-c:a','aac','-b:a',audio+'k'];
+ const video=mode==='h264_nvenc'?['-c:v',mode,'-preset','p4','-rc','vbr','-cq','18','-b:v',bitrate+'M']:mode==='h264_amf'?['-c:v',mode,'-quality','balanced','-b:v',bitrate+'M']:mode==='h264_qsv'?['-c:v',mode,'-preset','faster','-b:v',bitrate+'M']:['-c:v','libx264','-threads',String(Math.max(1,Math.min(4,(os.availableParallelism?.()||4)-1))),'-preset','superfast','-crf','18','-maxrate',bitrate+'M','-bufsize',(bitrate*2)+'M'];
+ return [...video,'-pix_fmt','yuv420p','-fps_mode','vfr',...(entry.audioCodec==='aac'?['-c:a','copy']:['-c:a','aac','-b:a',audio+'k'])];
 }
 function argumentsFor(entry,settings,output,mode=entry.videoCodec==='h264'?'copy':'software'){
  return ['-hide_banner','-nostdin','-v','error','-n','-protocol_whitelist','file,pipe',...(entry.concatFile?['-f','concat','-safe','0']:[]),...(entry.startOffset>0?['-ss',String(entry.startOffset)]:[]),'-i',entry.concatFile||entry.file,'-map','0:v:0','-map',['aac','opus'].includes(entry.audioCodec)?'0:a:0':'0:a:0?','-map_metadata','-1',...encodingArgs(entry,settings,mode),...(mode==='webm-copy'?[]:['-movflags','+faststart']),'-progress','pipe:1','-nostats','-f',mode==='webm-copy'?'webm':'mp4',output];

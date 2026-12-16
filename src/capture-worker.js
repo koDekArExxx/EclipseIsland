@@ -31,7 +31,7 @@
   }
   streams.push(screen);
   if(cancelled){cleanup();return;}
-  const screenTrack=screen.getVideoTracks()[0];screenTrack.contentHint='motion';screenTrack.addEventListener('ended',()=>stop());
+  const screenTrack=screen.getVideoTracks()[0];screenTrack.contentHint=config.mode!=='replay'&&config.fps<=30?'detail':'motion';screenTrack.addEventListener('ended',()=>stop());
   let sourceSettings=screenTrack.getSettings();
   if(!sourceSettings.width||!sourceSettings.height){video.srcObject=screen;await video.play();sourceSettings={...sourceSettings,width:video.videoWidth||1920,height:video.videoHeight||1080};}
   const aspect=sourceSettings.width/sourceSettings.height;
@@ -67,6 +67,10 @@
    }
    capturePath='resize';video.srcObject=screen;await video.play();canvas.width=width;canvas.height=height;outputWidth=width;outputHeight=height;
    const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+   if((actual.width||sourceSettings.width)>width||(actual.height||sourceSettings.height)>height){
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality=fps<=30?'high':'medium';
+   }
    const period=1000/fps;
    let manualFrame,nextPaint=-Infinity,lastVideoTime=-1;
    const paint=now=>{

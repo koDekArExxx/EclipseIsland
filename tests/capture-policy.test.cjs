@@ -1,7 +1,9 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const policy=require('../src/capture-policy.js');
 test('auto quality covers 720p through 4K, honors FPS and caps bitrate',()=>{
- assert.equal(policy.bitrate({},1280,720,30),6082560);
- assert.equal(policy.bitrate({},1920,1080,60),27371520);
+ assert.equal(policy.bitrate({},1280,720,30),7741440);
+ assert.equal(policy.bitrate({},1920,1080,60),34836480);
+ assert.equal(policy.bitrate({mode:'replay'},1920,1080,60),27371520);
+ assert.equal(policy.bitrate({},3840,2160,60),128148480);
  assert.equal(policy.bitrate({},3840,2160,240),200000000);
  assert.equal(policy.bitrate({quality:'manual',bitrate:6},3840,2160,60),6000000);
 });
