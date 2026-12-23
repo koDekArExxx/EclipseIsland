@@ -58,7 +58,7 @@ test('legacy game settings upgrade to Full HD while lower profiles keep continuo
  const legacy=sanitize({replayProfile:'game'});
  assert.equal(legacy.replayProfile,'game-fullhd');
  const config=replayConfig(legacy);
- assert.deepEqual([config.height,config.fps,config.softwareFPS,config.bitrateLimit,config.fallbackHeight],[1080,60,30,30,720]);
+ assert.deepEqual([config.height,config.fps,config.softwareFPS,config.bitrateLimit,config.fallbackHeight],[1080,60,30,48,undefined]);
  for(const [profile,height,fps,bitrate] of [['game-hd',720,30,8],['game-eco',540,24,4]]){
   const light=replayConfig(sanitize({replayProfile:profile}));
   assert.deepEqual([light.height,light.fps,light.bitrateLimit],[height,fps,bitrate]);

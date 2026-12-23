@@ -31,7 +31,7 @@
   }
   streams.push(screen);
   if(cancelled){cleanup();return;}
-  const screenTrack=screen.getVideoTracks()[0];screenTrack.contentHint=config.mode!=='replay'&&config.fps<=30?'detail':'motion';screenTrack.addEventListener('ended',()=>stop());
+  const screenTrack=screen.getVideoTracks()[0];screenTrack.addEventListener('ended',()=>stop());
   let sourceSettings=screenTrack.getSettings();
   if(!sourceSettings.width||!sourceSettings.height){video.srcObject=screen;await video.play();sourceSettings={...sourceSettings,width:video.videoWidth||1920,height:video.videoHeight||1080};}
   const aspect=sourceSettings.width/sourceSettings.height;
@@ -54,6 +54,7 @@
    const priority=option=>isAccelerated(option)?0:option.mimeType.includes('vp8')?1:2;
    return priority(a)-priority(b);
   });
+  screenTrack.contentHint=fps<=30?'detail':'motion';
   await screenTrack.applyConstraints({width:{ideal:width,max:width},height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps},resizeMode:{ideal:'crop-and-scale'}}).catch(()=>warnings.push('Источник не принял все выбранные параметры'));
   if(cancelled)return;
   const actual=screenTrack.getSettings();let output,capturePath='direct',outputWidth=actual.width||sourceSettings.width,outputHeight=actual.height||sourceSettings.height;
@@ -83,6 +84,7 @@
    };
    output=canvas.captureStream(0);manualFrame=output.getVideoTracks()[0];
    if(typeof manualFrame?.requestFrame!=='function'){for(const track of output.getTracks())track.stop();manualFrame=null;output=canvas.captureStream(fps);}
+   output.getVideoTracks()[0].contentHint=fps<=30?'detail':'motion';
    paint(performance.now());
    if(video.requestVideoFrameCallback){const next=now=>{paint(now??performance.now());if(!stopping)videoFrame=video.requestVideoFrameCallback(next);};videoFrame=video.requestVideoFrameCallback(next);}
    else draw=setInterval(()=>paint(performance.now()),period);

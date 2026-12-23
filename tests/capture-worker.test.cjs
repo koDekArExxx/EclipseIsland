@@ -104,7 +104,7 @@ test('microphone processing applies high-pass and compression only to voice and 
 
 test('automatic quality scales bitrate while a manual bitrate is honored',async()=>{
  const automatic=await fixture({nativeTrack:true,h264:true,config:{height:1080,fps:60,quality:'auto'}});
- assert.equal(automatic.recorder().settings.videoBitsPerSecond,34836480);automatic.command('stop');await wait(()=>automatic.finished());
+ assert.equal(automatic.recorder().settings.videoBitsPerSecond,44789760);automatic.command('stop');await wait(()=>automatic.finished());
  const manual=await fixture({nativeTrack:true,h264:true,config:{height:1080,fps:60,quality:'manual',bitrate:12}});
  assert.equal(manual.recorder().settings.videoBitsPerSecond,12000000);manual.command('stop');await wait(()=>manual.finished());
 });
@@ -144,13 +144,14 @@ test('game replay uses one encoder, caps capture and falls back to a light resiz
  }finally{fallback.command('stop');await wait(()=>fallback.finished());}
 });
 
-test('the Full HD replay profile keeps 720p in the fallback and does not rotate on save',async()=>{
- const f=await fixture({allCodecs:true,nativeTrack:true,width:3840,height:2160,config:{mode:'replay',height:1080,fps:60,softwareFPS:30,bitrateLimit:30,maxWidth:2560,fallbackHeight:720,fallbackFPS:30}});
+test('the Full HD replay profile keeps 1080p in the fallback and does not rotate on save',async()=>{
+ const f=await fixture({allCodecs:true,nativeTrack:true,width:3840,height:2160,config:require('../electron/replay.cjs').replayConfig({...defaults,systemAudio:false,replaySystemAudio:false})});
  try{
   const recorder=f.recorder();
-  assert.equal(f.reports[0].height,720);
+  assert.equal(f.reports[0].height,1080);
   assert.equal(f.reports[0].targetFPS,30);
-  assert.ok(recorder.settings.videoBitsPerSecond>2000000);
+  assert.equal(recorder.settings.videoBitsPerSecond,22394880);
+  assert.equal(f.tracks[2].contentHint,'detail');
   f.command('snapshot');
   await wait(()=>f.chunks.includes('flush'));
   assert.equal(f.recorder(),recorder);
@@ -159,10 +160,10 @@ test('the Full HD replay profile keeps 720p in the fallback and does not rotate 
 
 test('Full HD replay retains 60 FPS and automatic bitrate on an efficient encoder',async()=>{
  const capabilities={encodingInfo:async({video})=>({supported:true,smooth:true,powerEfficient:video.contentType.includes('avc1')})};
- const f=await fixture({allCodecs:true,nativeTrack:true,frameRate:60,capabilities,config:{mode:'replay',height:1080,fps:60,softwareFPS:30,bitrateLimit:30}});
+ const f=await fixture({allCodecs:true,nativeTrack:true,frameRate:60,capabilities,config:require('../electron/replay.cjs').replayConfig({...defaults,replaySystemAudio:false})});
  try{
   assert.equal(f.reports[0].targetFPS,60);
   assert.equal(f.reports[0].capturePath,'direct');
-  assert.equal(f.recorder().settings.videoBitsPerSecond,27371520);
+  assert.equal(f.recorder().settings.videoBitsPerSecond,44789760);
  }finally{f.command('stop');await wait(()=>f.finished());}
 });

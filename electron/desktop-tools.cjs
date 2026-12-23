@@ -14,7 +14,7 @@ function pixelCrop(rect,bounds,size){
  const x=Math.floor(left*size.width/bounds.width),y=Math.floor(top*size.height/bounds.height);
  return {x,y,width:Math.min(size.width-x,Math.ceil(right*size.width/bounds.width)-x),height:Math.min(size.height-y,Math.ceil(bottom*size.height/bounds.height)-y)};
 }
-const shotDefaults=Object.freeze({copy:true,format:'png',quality:95,maxHeight:0,countdown:0,excludeIsland:true,hideSettings:true,notifications:true,openAfter:false,showCursor:true,monitor:'cursor'});
+const shotDefaults=Object.freeze({copy:true,format:'png',quality:100,maxHeight:0,countdown:0,excludeIsland:true,hideSettings:true,notifications:true,openAfter:false,showCursor:true,monitor:'cursor'});
 function shotSettings(input={},previous=shotDefaults){
  const out={...shotDefaults,...previous};for(const key of ['copy','excludeIsland','hideSettings','notifications','openAfter','showCursor'])if(typeof input[key]==='boolean')out[key]=input[key];
  if(['png','jpg'].includes(input.format))out.format=input.format;
@@ -160,8 +160,8 @@ class DesktopTools{
      if(!source||source.isEmpty())throw Error('Не удалось получить изображение выбранного экрана');
      const {width:pixelWidth,height:pixelHeight}=source.getSize();
      // Bound synchronous PNG compression on very large displays. Crops always use the source.
-     const lossless=pixelWidth*pixelHeight<=6000000;
-     const bytes=lossless?source.toPNG():source.toJPEG(96);
+     const lossless=pixelWidth*pixelHeight<=4096*2160;
+     const bytes=lossless?source.toPNG():source.toJPEG(100);
      return {image:'data:image/'+(lossless?'png':'jpeg')+';base64,'+bytes.toString('base64'),pixelWidth,pixelHeight,theme:this.getTheme()};
     });
     this.selection={window,frame,finish};

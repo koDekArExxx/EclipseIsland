@@ -1,9 +1,9 @@
 (function(root){
  const policy={
   bitrate(config,width,height,fps){if(config.quality==='manual')return config.bitrate*1000000;
-   // Keep the replay buffer budget stable. Taper extra detail above Full HD.
+   // Preserve the two low-load replay budgets. Taper above Full HD.
    const pixels=width*height;
-   const bitsPerPixel=config.mode==='replay' ? .22 : .25+.03*Math.min(1,1920*1080/pixels);
+   const bitsPerPixel=config.mode==='replay' && config.bitrateLimit<=8 ? .22 : .26+.10*Math.min(1,1920*1080/pixels);
    return Math.round(Math.max(4000000,Math.min(200000000,pixels*fps*bitsPerPixel)));
   },
   async codecs(candidates,capabilities,video){

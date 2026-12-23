@@ -222,3 +222,36 @@ test('canceled crop and failed selector load restore surfaces without reopening 
   }finally{f.close();}
  }
 });
+
+test('4K area selection keeps a lossless preview and JPEG settings remain explicit',async()=>{
+ const f=fixture();
+ try{
+  assert.equal(shotSettings({}).quality,100);
+  assert.equal(shotSettings({quality:83}).quality,83);
+  const pending=f.tools.select({...f.image,getSize:()=>({width:3840,height:2160})},f.e.screen.getDisplayNearestPoint());
+  const win=f.tools.selection.window;
+  const frame=await f.handlers['screenshot:frame']({sender:win.webContents});
+  assert.match(frame.image,/^data:image\/png;/);
+  win.destroy();
+  await pending;
+ }finally{f.close();}
+});
+
+test('actual size maps source pixels to device pixels and fit clears the override',()=>{
+ const {JSDOM}=require('jsdom');
+ const {window}=new JSDOM(fs.readFileSync(require.resolve('../src/screenshot-preview.html'),'utf8'),{runScripts:'outside-only'});
+ try{
+  window.screenshotPreview={frame:()=>new Promise(()=>{})};
+  window.eval(fs.readFileSync(require.resolve('../src/screenshot-preview.js'),'utf8'));
+  const image=window.document.querySelector('#image'),zoom=window.document.querySelector('#zoom');
+  Object.defineProperty(image,'naturalWidth',{value:3840});
+  window.devicePixelRatio=1.5;
+  zoom.click();
+  assert.equal(image.style.width,'2560px');
+  window.devicePixelRatio=1.25;
+  window.dispatchEvent(new window.Event('resize'));
+  assert.equal(image.style.width,'3072px');
+  zoom.click();
+  assert.equal(image.style.width,'');
+ }finally{window.close();}
+});

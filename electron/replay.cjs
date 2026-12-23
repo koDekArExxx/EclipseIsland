@@ -3,7 +3,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('n
 const {ReplayMuxer}=require('./replay-muxer.cjs');
 const {exportMP4,verifyEncoder}=require('./mp4-export.cjs');
 const gameProfiles={
- 'game-fullhd':{height:1080,fps:60,softwareFPS:30,bitrateLimit:30,maxWidth:2560,fallbackHeight:720,fallbackFPS:30},
+ 'game-fullhd':{height:1080,fps:60,softwareFPS:30,bitrateLimit:48,maxWidth:2560},
  'game-hd':{height:720,fps:30,bitrateLimit:8,maxWidth:1600,fallbackHeight:540,fallbackFPS:24},
  'game-eco':{height:540,fps:24,bitrateLimit:4,maxWidth:1280,fallbackHeight:360,fallbackFPS:18}
 };
